@@ -1,0 +1,13 @@
+{
+  "name": "briefready",
+  "private": true,
+  "version": "1.0.0",
+  "description": "BriefReady — AI-powered project requirement intelligence and client collaboration platform",
+  "scripts": {
+    "dev": "npm --prefix server run dev",
+    "dev:client": "npm --prefix client run dev",
+    "build": "npm --prefix server run build && npm --prefix client run build",
+    "install:all": "npm --prefix server install && npm --prefix client install",
+    "typecheck": "npm --prefix server run typecheck && npm --prefix client run typecheck"
+  }
+}
