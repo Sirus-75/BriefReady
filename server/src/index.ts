@@ -69,11 +69,36 @@ app.use(
   })
 );
 
-// 2. Strict CORS Allowlist
-app.use(
+// 2. Strict CORS Allowlist (with safe same-origin + Vercel preview support)
+const dynamicOrigins = [
+  ...allowedOrigins,
+  ...(process.env.VERCEL_URL ? [`https://${process.env.VERCEL_URL}`] : []),
+  ...(process.env.VERCEL_PROJECT_PRODUCTION_URL ? [`https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`] : []),
+  ...(process.env.APP_BASE_URL ? [process.env.APP_BASE_URL.replace(/\/$/, '')] : []),
+];
+
+app.use((req: Request, res: Response, next: NextFunction) => {
+  const origin = req.headers.origin;
+  const host = (req.headers['x-forwarded-host'] || req.headers.host || '').toString().split(',')[0].trim();
+
+  // Check if the request originates from the exact same host (e.g., Vercel monorepo /api rewrite)
+  let isSameHost = false;
+  if (origin && host) {
+    try {
+      const originHost = new URL(origin).host;
+      isSameHost = originHost === host;
+    } catch {
+      isSameHost = false;
+    }
+  }
+
+  const isLocalDev = Boolean(origin && /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin));
+  const isBriefReadyVercel = Boolean(origin && /^https:\/\/brief-?ready[a-z0-9-]*\.vercel\.app$/i.test(origin));
+  const isAllowed = !origin || isSameHost || isLocalDev || isBriefReadyVercel || dynamicOrigins.includes(origin);
+
   cors({
-    origin: (origin, callback) => {
-      if (!origin || allowedOrigins.includes(origin)) {
+    origin: (_reqOrigin, callback) => {
+      if (isAllowed) {
         callback(null, true);
         return;
       }
@@ -82,8 +107,8 @@ app.use(
     credentials: true,
     methods: ['GET', 'POST', 'PATCH', 'OPTIONS'],
     allowedHeaders: ['Content-Type', 'Authorization'],
-  })
-);
+  })(req, res, next);
+});
 
 // 3. Body size cap (prevents oversized payload attacks)
 app.use(express.json({ limit: '250kb' }));
