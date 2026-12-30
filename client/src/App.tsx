@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { ClientPortalView } from './components/ClientPortalView';
+import { EnvelopeIntro } from './components/EnvelopeIntro';
 import { LandingPage } from './components/LandingPage';
 import { WorkspaceView } from './components/WorkspaceView';
 import { api, getStoredToken, setStoredToken } from './lib/api';
@@ -9,6 +10,13 @@ export default function App() {
   // Check if URL is a public client review portal link (?review=CODE)
   const reviewCode = new URLSearchParams(window.location.search).get('review');
   const [user, setUser] = useState<AuthUser | null>(null);
+  const [letterOpened, setLetterOpened] = useState(() => {
+    try {
+      return sessionStorage.getItem('briefready_letter_opened') === '1';
+    } catch {
+      return false;
+    }
+  });
   const [booting, setBooting] = useState(true);
   const [authLoading, setAuthLoading] = useState(false);
   const [authError, setAuthError] = useState<string | null>(null);
@@ -88,7 +96,35 @@ export default function App() {
   }
 
   if (!user) {
-    return <LandingPage onGuestLogin={handleGuestLogin} loading={authLoading} error={authError} />;
+    if (!letterOpened) {
+      return (
+        <EnvelopeIntro
+          onAccept={() => {
+            try {
+              sessionStorage.setItem('briefready_letter_opened', '1');
+            } catch {
+              // ignore storage error
+            }
+            setLetterOpened(true);
+          }}
+        />
+      );
+    }
+    return (
+      <LandingPage
+        onGuestLogin={handleGuestLogin}
+        loading={authLoading}
+        error={authError}
+        onReplayLetter={() => {
+          try {
+            sessionStorage.removeItem('briefready_letter_opened');
+          } catch {
+            // ignore storage error
+          }
+          setLetterOpened(false);
+        }}
+      />
+    );
   }
 
   return (

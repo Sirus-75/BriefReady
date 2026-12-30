@@ -1,15 +1,21 @@
 import React, { useState } from 'react';
 import { motion } from 'framer-motion';
-import { ArrowRight, CheckCircle2, FileSearch, GitCompare, ShieldCheck, Send, Sparkles } from 'lucide-react';
+import { ArrowRight, CheckCircle2, FileSearch, GitCompare, MailOpen, ShieldCheck, Send, Sparkles } from 'lucide-react';
 import { BriefPuzzleCube } from './ui/brief-puzzle-cube';
 
 interface LandingPageProps {
   onGuestLogin: (displayName: string) => Promise<void>;
   loading: boolean;
   error: string | null;
+  onReplayLetter?: () => void;
 }
 
-export const LandingPage: React.FC<LandingPageProps> = ({ onGuestLogin, loading, error }) => {
+export const LandingPage: React.FC<LandingPageProps> = ({
+  onGuestLogin,
+  loading,
+  error,
+  onReplayLetter,
+}) => {
   const [name, setName] = useState('Guest Freelancer');
 
   const handleStart = async (e: React.FormEvent) => {
@@ -35,6 +41,16 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onGuestLogin, loading,
           </div>
         </div>
         <div className="flex items-center gap-2">
+          {onReplayLetter && (
+            <button
+              type="button"
+              onClick={onReplayLetter}
+              className="wabi-pill inline-flex items-center gap-1.5 border border-[#804e30]/70 bg-[#151a24]/90 px-3 py-1 font-mono text-[10px] font-semibold uppercase tracking-wider text-[#d6cbb6] transition hover:border-[#cb922a] hover:text-[#cb922a]"
+            >
+              <MailOpen className="h-3.5 w-3.5 text-[#cb922a]" />
+              Letter
+            </button>
+          )}
           <span className="wabi-pill inline-flex items-center gap-1.5 border border-[#804e30]/70 bg-[#362b24]/90 px-3 py-1 font-mono text-[10px] font-semibold uppercase tracking-wider text-[#cb922a]">
             <ShieldCheck className="h-3.5 w-3.5" />
             BuildX Final

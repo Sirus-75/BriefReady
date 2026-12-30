@@ -1,250 +1,386 @@
-import React, { useState } from 'react';
-import { motion } from 'framer-motion';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { RotateCcw, Shuffle, Pause, Play } from 'lucide-react';
 
-interface CubeFaceConfig {
-  label: string;
-  sublabel: string;
-  bg: string;
-  accent: string;
-  tiles: Array<{ text: string; tone: 'confirmed' | 'unclear' | 'missing' | 'ink' }>;
-  transform: string;
+type Axis = 'x' | 'y' | 'z';
+type FaceKey = 'px' | 'nx' | 'py' | 'ny' | 'pz' | 'nz';
+
+interface Sticker {
+  color: string;
+  text: string;
+  textColor: string;
 }
 
-const TILE_STYLES: Record<'confirmed' | 'unclear' | 'missing' | 'ink', string> = {
-  confirmed: 'bg-[#1f422c]/90 border-[#4dba8f]/50 text-[#d9f5e6]',
-  unclear: 'bg-[#5c3d14]/90 border-[#cb922a]/60 text-[#f9ebd2]',
-  missing: 'bg-[#5a221c]/90 border-[#d66a5c]/55 text-[#f7dedb]',
-  ink: 'bg-[#271c14]/90 border-[#804e30]/60 text-[#f3e7d0]',
+interface Cubie {
+  id: string;
+  x: number; // -1, 0, 1
+  y: number; // -1, 0, 1 (screen Y down)
+  z: number; // -1, 0, 1 (screen Z out)
+  faces: Partial<Record<FaceKey, Sticker>>;
+}
+
+interface Move {
+  label: string;
+  axis: Axis;
+  layer: -1 | 0 | 1;
+  dir: 1 | -1; // +1 = +90deg around axis
+}
+
+const CUBIE_SIZE = 54;
+const GAP = 4;
+const STEP = CUBIE_SIZE + GAP;
+const HALF = CUBIE_SIZE / 2;
+
+const FACE_STYLE: Record<FaceKey, { bg: string; label: string; color: string }> = {
+  pz: { bg: '#d6cbb6', label: 'RAW', color: '#271c14' },      // Front: Sandstone
+  nz: { bg: '#2d7a55', label: 'OK', color: '#e9fff4' },       // Back: Confirmed Emerald
+  px: { bg: '#cb922a', label: '?', color: '#271c14' },        // Right: Unclear Amber
+  nx: { bg: '#a83c32', label: 'MISS', color: '#fdeae7' },     // Left: Missing Terracotta
+  ny: { bg: '#f3e7d0', label: 'MAP', color: '#271c14' },      // Top: Blueprint Cream
+  py: { bg: '#362b24', label: 'SEC', color: '#cb922a' },      // Bottom: Security Espresso
 };
 
-const CUBE_SIZE = 236;
-const HALF = CUBE_SIZE / 2;
-
-const FACES: CubeFaceConfig[] = [
-  {
-    label: '01 · RAW REQUEST',
-    sublabel: 'Vague Client Input',
-    bg: 'bg-[#d6cbb6]',
-    accent: 'text-[#804e30]',
-    transform: `translateZ(${HALF}px)`,
-    tiles: [
-      { text: '“Make it modern”', tone: 'unclear' },
-      { text: 'Portfolio site', tone: 'confirmed' },
-      { text: 'Booking?', tone: 'missing' },
-      { text: 'Dark theme', tone: 'confirmed' },
-      { text: '“ASAP!”', tone: 'unclear' },
-      { text: 'Payments?', tone: 'missing' },
-      { text: 'Gallery page', tone: 'confirmed' },
-      { text: 'Copy owner?', tone: 'missing' },
-      { text: 'Contact form', tone: 'confirmed' },
-    ],
-  },
-  {
-    label: '02 · 3-TAG ENGINE',
-    sublabel: 'Evidence Classification',
-    bg: 'bg-[#c9baa0]',
-    accent: 'text-[#271c14]',
-    transform: `rotateY(180deg) translateZ(${HALF}px)`,
-    tiles: [
-      { text: 'Confirmed', tone: 'confirmed' },
-      { text: 'Confirmed', tone: 'confirmed' },
-      { text: 'Confirmed', tone: 'confirmed' },
-      { text: 'Unclear', tone: 'unclear' },
-      { text: 'Source Quote', tone: 'ink' },
-      { text: 'Unclear', tone: 'unclear' },
-      { text: 'Missing', tone: 'missing' },
-      { text: 'Missing', tone: 'missing' },
-      { text: 'Conflict?', tone: 'unclear' },
-    ],
-  },
-  {
-    label: '03 · BLUEPRINT',
-    sublabel: 'Page-by-Page Spec',
-    bg: 'bg-[#cfc2a9]',
-    accent: 'text-[#804e30]',
-    transform: `rotateY(90deg) translateZ(${HALF}px)`,
-    tiles: [
-      { text: 'Home', tone: 'confirmed' },
-      { text: 'Hero CTA', tone: 'unclear' },
-      { text: 'Gallery', tone: 'confirmed' },
-      { text: 'Categories', tone: 'missing' },
-      { text: 'About', tone: 'confirmed' },
-      { text: 'Contact', tone: 'confirmed' },
-      { text: 'Booking', tone: 'unclear' },
-      { text: 'Checklist', tone: 'ink' },
-      { text: 'PDF Brief', tone: 'ink' },
-    ],
-  },
-  {
-    label: '04 · SCOPE RADAR',
-    sublabel: 'Shared Living Brief',
-    bg: 'bg-[#d6cbb6]',
-    accent: 'text-[#271c14]',
-    transform: `rotateY(-90deg) translateZ(${HALF}px)`,
-    tiles: [
-      { text: 'v1 Draft', tone: 'ink' },
-      { text: 'Client Link', tone: 'ink' },
-      { text: 'Manual Entry', tone: 'ink' },
-      { text: 'Diff Track', tone: 'confirmed' },
-      { text: 'Sign-off', tone: 'confirmed' },
-      { text: 'No Creep', tone: 'confirmed' },
-      { text: 'Audit Log', tone: 'ink' },
-      { text: 'RLS Lock', tone: 'confirmed' },
-      { text: 'v2 Agreed', tone: 'confirmed' },
-    ],
-  },
-  {
-    label: '05 · QUESTIONS',
-    sublabel: 'Impact-Ranked',
-    bg: 'bg-[#e2d7c2]',
-    accent: 'text-[#804e30]',
-    transform: `rotateX(90deg) translateZ(${HALF}px)`,
-    tiles: [
-      { text: 'Q1: Slots?', tone: 'missing' },
-      { text: 'Q2: Pay?', tone: 'missing' },
-      { text: 'Q3: Copy?', tone: 'unclear' },
-      { text: 'High Impact', tone: 'missing' },
-      { text: 'No Repeats', tone: 'confirmed' },
-      { text: 'Brand Refs', tone: 'unclear' },
-      { text: 'Deadline?', tone: 'missing' },
-      { text: 'Email Alert', tone: 'ink' },
-      { text: 'Verified', tone: 'confirmed' },
-    ],
-  },
-  {
-    label: '06 · SECURITY',
-    sublabel: 'Hardened by Default',
-    bg: 'bg-[#362b24]',
-    accent: 'text-[#cb922a]',
-    transform: `rotateX(-90deg) translateZ(${HALF}px)`,
-    tiles: [
-      { text: 'Zod Strict', tone: 'confirmed' },
-      { text: 'Helmet CSP', tone: 'confirmed' },
-      { text: 'Rate Limit', tone: 'confirmed' },
-      { text: 'CORS List', tone: 'ink' },
-      { text: 'RLS SQL', tone: 'confirmed' },
-      { text: 'No Replay', tone: 'confirmed' },
-      { text: 'Env Keys', tone: 'ink' },
-      { text: 'Ownership', tone: 'confirmed' },
-      { text: 'Audit Trail', tone: 'confirmed' },
-    ],
-  },
+const MOVES: Move[] = [
+  { label: 'U', axis: 'y', layer: -1, dir: 1 },
+  { label: 'D', axis: 'y', layer: 1, dir: -1 },
+  { label: 'R', axis: 'x', layer: 1, dir: 1 },
+  { label: 'L', axis: 'x', layer: -1, dir: -1 },
+  { label: 'F', axis: 'z', layer: 1, dir: 1 },
 ];
 
-const PRESETS = [
-  { label: 'Intake', rx: -18, ry: -26 },
-  { label: '3-Tag Engine', rx: -14, ry: 158 },
-  { label: 'Blueprint', rx: -14, ry: -108 },
-  { label: 'Scope Radar', rx: -14, ry: 72 },
-  { label: 'Security', rx: 72, ry: -18 },
-];
+function createSolvedCube(): Cubie[] {
+  const cubies: Cubie[] = [];
+  for (let x = -1; x <= 1; x++) {
+    for (let y = -1; y <= 1; y++) {
+      for (let z = -1; z <= 1; z++) {
+        if (x === 0 && y === 0 && z === 0) continue;
+        const faces: Partial<Record<FaceKey, Sticker>> = {};
+        if (z === 1) faces.pz = { color: FACE_STYLE.pz.bg, text: x === 0 && y === 0 ? 'BR' : '·', textColor: FACE_STYLE.pz.color };
+        if (z === -1) faces.nz = { color: FACE_STYLE.nz.bg, text: x === 0 && y === 0 ? 'OK' : '·', textColor: FACE_STYLE.nz.color };
+        if (x === 1) faces.px = { color: FACE_STYLE.px.bg, text: y === 0 && z === 0 ? '?' : '·', textColor: FACE_STYLE.px.color };
+        if (x === -1) faces.nx = { color: FACE_STYLE.nx.bg, text: y === 0 && z === 0 ? '!' : '·', textColor: FACE_STYLE.nx.color };
+        if (y === -1) faces.ny = { color: FACE_STYLE.ny.bg, text: x === 0 && z === 0 ? 'MAP' : '·', textColor: FACE_STYLE.ny.color };
+        if (y === 1) faces.py = { color: FACE_STYLE.py.bg, text: x === 0 && z === 0 ? 'RLS' : '·', textColor: FACE_STYLE.py.color };
+        cubies.push({ id: `${x}_${y}_${z}`, x, y, z, faces });
+      }
+    }
+  }
+  return cubies;
+}
+
+// Rotate a 3D point by +90° or -90° around the given axis (matching CSS right-hand rule)
+function rotateCoord(x: number, y: number, z: number, axis: Axis, dir: 1 | -1): [number, number, number] {
+  if (axis === 'x') {
+    return dir === 1 ? [x, -z, y] : [x, z, -y];
+  }
+  if (axis === 'y') {
+    return dir === 1 ? [z, y, -x] : [-z, y, x];
+  }
+  // z
+  return dir === 1 ? [-y, x, z] : [y, -x, z];
+}
+
+// Rotate face keys using exact same right-hand rule
+function rotateFaces(faces: Partial<Record<FaceKey, Sticker>>, axis: Axis, dir: 1 | -1): Partial<Record<FaceKey, Sticker>> {
+  const next: Partial<Record<FaceKey, Sticker>> = {};
+  const map: Record<FaceKey, FaceKey> =
+    axis === 'x'
+      ? dir === 1
+        ? { px: 'px', nx: 'nx', py: 'pz', pz: 'ny', ny: 'nz', nz: 'py' }
+        : { px: 'px', nx: 'nx', pz: 'py', ny: 'pz', nz: 'ny', py: 'nz' }
+      : axis === 'y'
+        ? dir === 1
+          ? { py: 'py', ny: 'ny', pz: 'nx', nx: 'nz', nz: 'px', px: 'pz' }
+          : { py: 'py', ny: 'ny', nx: 'pz', nz: 'nx', px: 'nz', pz: 'px' }
+        : dir === 1
+          ? { pz: 'pz', nz: 'nz', px: 'py', py: 'nx', nx: 'ny', ny: 'px' }
+          : { pz: 'pz', nz: 'nz', py: 'px', nx: 'py', ny: 'nx', px: 'ny' };
+
+  for (const [key, val] of Object.entries(faces) as Array<[FaceKey, Sticker]>) {
+    next[map[key]] = val;
+  }
+  return next;
+}
+
+function applyMoveToCubies(cubies: Cubie[], move: Move): Cubie[] {
+  return cubies.map((c) => {
+    const inLayer =
+      (move.axis === 'x' && c.x === move.layer) ||
+      (move.axis === 'y' && c.y === move.layer) ||
+      (move.axis === 'z' && c.z === move.layer);
+    if (!inLayer) return c;
+    const [nx, ny, nz] = rotateCoord(c.x, c.y, c.z, move.axis, move.dir);
+    return {
+      ...c,
+      x: nx,
+      y: ny,
+      z: nz,
+      faces: rotateFaces(c.faces, move.axis, move.dir),
+    };
+  });
+}
+
+function getCubieFaceTransform(face: FaceKey): string {
+  switch (face) {
+    case 'pz': return `translateZ(${HALF}px)`;
+    case 'nz': return `rotateY(180deg) translateZ(${HALF}px)`;
+    case 'px': return `rotateY(90deg) translateZ(${HALF}px)`;
+    case 'nx': return `rotateY(-90deg) translateZ(${HALF}px)`;
+    case 'ny': return `rotateX(90deg) translateZ(${HALF}px)`;
+    case 'py': return `rotateX(-90deg) translateZ(${HALF}px)`;
+  }
+}
 
 export const BriefPuzzleCube: React.FC = () => {
-  const [activePreset, setActivePreset] = useState(0);
-  const [isAutoSpin, setIsAutoSpin] = useState(true);
-  const preset = PRESETS[activePreset];
+  const [cubies, setCubies] = useState<Cubie[]>(() => createSolvedCube());
+  const [history, setHistory] = useState<Move[]>([]);
+  const [activeMove, setActiveMove] = useState<Move | null>(null);
+  const [activeAngle, setActiveAngle] = useState(0);
+  const [queue, setQueue] = useState<Move[]>([]);
+  const [isAnimating, setIsAnimating] = useState(false);
 
-  const handleSelect = (idx: number) => {
-    setIsAutoSpin(false);
-    setActivePreset(idx);
+  // Whole-cube orbit rotation
+  const [viewRot, setViewRot] = useState({ rx: -24, ry: -34 });
+  const [autoSpin, setAutoSpin] = useState(true);
+  const dragging = useRef(false);
+  const lastPos = useRef({ x: 0, y: 0 });
+
+  // Gentle auto-orbit
+  useEffect(() => {
+    if (!autoSpin) return;
+    let raf = 0;
+    let prev = performance.now();
+    const tick = (now: number) => {
+      const dt = now - prev;
+      prev = now;
+      if (!dragging.current) {
+        setViewRot((r) => ({ rx: r.rx, ry: r.ry + dt * 0.018 }));
+      }
+      raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [autoSpin]);
+
+  // Process move queue one animated 90° twist at a time
+  useEffect(() => {
+    if (isAnimating || queue.length === 0) return;
+    const [nextMove, ...rest] = queue;
+    setQueue(rest);
+    setIsAnimating(true);
+    setActiveMove(nextMove);
+    setActiveAngle(0);
+
+    // Kick CSS transition on next frame
+    const raf = requestAnimationFrame(() => {
+      setActiveAngle(nextMove.dir * 90);
+    });
+
+    const timer = window.setTimeout(() => {
+      setCubies((prev) => applyMoveToCubies(prev, nextMove));
+      setActiveMove(null);
+      setActiveAngle(0);
+      setIsAnimating(false);
+    }, 310);
+
+    return () => {
+      cancelAnimationFrame(raf);
+      window.clearTimeout(timer);
+    };
+  }, [queue, isAnimating]);
+
+  const enqueueMove = useCallback((move: Move, recordHistory = true) => {
+    if (recordHistory) {
+      setHistory((prev) => [...prev, move]);
+    }
+    setQueue((prev) => [...prev, move]);
+  }, []);
+
+  const handleScramble = () => {
+    const scrambleMoves: Move[] = [];
+    for (let i = 0; i < 6; i++) {
+      const base = MOVES[Math.floor(Math.random() * MOVES.length)];
+      const dir: 1 | -1 = Math.random() > 0.5 ? 1 : -1;
+      scrambleMoves.push({ ...base, dir });
+    }
+    setHistory((prev) => [...prev, ...scrambleMoves]);
+    setQueue((prev) => [...prev, ...scrambleMoves]);
   };
 
-  const handleCycle = () => {
-    setIsAutoSpin(false);
-    setActivePreset((prev) => (prev + 1) % PRESETS.length);
+  const handleSolve = () => {
+    if (history.length === 0 && queue.length === 0) return;
+    // Reverse the exact recorded move history so it accurately solves back!
+    const fullHistory = [...history];
+    const inverseMoves = fullHistory
+      .reverse()
+      .map((m) => ({ ...m, dir: (m.dir * -1) as 1 | -1 }));
+    setHistory([]);
+    setQueue(inverseMoves);
   };
+
+  const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    dragging.current = true;
+    lastPos.current = { x: e.clientX, y: e.clientY };
+    e.currentTarget.setPointerCapture(e.pointerId);
+  };
+
+  const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (!dragging.current) return;
+    const dx = e.clientX - lastPos.current.x;
+    const dy = e.clientY - lastPos.current.y;
+    lastPos.current = { x: e.clientX, y: e.clientY };
+    setViewRot((r) => ({
+      rx: Math.max(-75, Math.min(75, r.rx - dy * 0.45)),
+      ry: r.ry + dx * 0.45,
+    }));
+  };
+
+  const handlePointerUp = () => {
+    dragging.current = false;
+  };
+
+  const isCubieInActiveLayer = (c: Cubie) => {
+    if (!activeMove) return false;
+    return (
+      (activeMove.axis === 'x' && c.x === activeMove.layer) ||
+      (activeMove.axis === 'y' && c.y === activeMove.layer) ||
+      (activeMove.axis === 'z' && c.z === activeMove.layer)
+    );
+  };
+
+  const activeLayerTransform = activeMove
+    ? activeMove.axis === 'x'
+      ? `rotateX(${activeAngle}deg)`
+      : activeMove.axis === 'y'
+        ? `rotateY(${activeAngle}deg)`
+        : `rotateZ(${activeAngle}deg)`
+    : undefined;
+
+  const renderCubie = (c: Cubie) => (
+    <div
+      key={c.id}
+      className="preserve-3d absolute left-1/2 top-1/2"
+      style={{
+        width: CUBIE_SIZE,
+        height: CUBIE_SIZE,
+        marginLeft: -HALF,
+        marginTop: -HALF,
+        transform: `translate3d(${c.x * STEP}px, ${c.y * STEP}px, ${c.z * STEP}px)`,
+      }}
+    >
+      {(['pz', 'nz', 'px', 'nx', 'py', 'ny'] as FaceKey[]).map((fk) => {
+        const sticker = c.faces[fk];
+        return (
+          <div
+            key={fk}
+            className="absolute inset-0 flex items-center justify-center rounded-[7px] border-[2.5px] border-[#15110d]"
+            style={{
+              transform: getCubieFaceTransform(fk),
+              backgroundColor: sticker ? sticker.color : '#1b1612',
+              boxShadow: sticker
+                ? 'inset 0 2px 4px rgba(255,255,255,0.22), inset 0 -3px 6px rgba(0,0,0,0.28)'
+                : undefined,
+              backfaceVisibility: 'hidden',
+            }}
+          >
+            {sticker && (
+              <span
+                className="font-mono text-[11px] font-extrabold tracking-tight"
+                style={{ color: sticker.textColor }}
+              >
+                {sticker.text}
+              </span>
+            )}
+          </div>
+        );
+      })}
+    </div>
+  );
+
+  const staticCubies = cubies.filter((c) => !isCubieInActiveLayer(c));
+  const rotatingCubies = cubies.filter((c) => isCubieInActiveLayer(c));
 
   return (
-    <div className="flex flex-col items-center gap-6 select-none">
-      {/* 3D Stage */}
+    <div className="flex flex-col items-center gap-5 select-none">
+      {/* Draggable 3D Stage */}
       <div
-        className="perspective-1200 relative flex h-[320px] w-[320px] cursor-pointer items-center justify-center sm:h-[360px] sm:w-[360px]"
-        onClick={handleCycle}
-        title="Click to twist the Brief Puzzle Cube"
+        className="perspective-1200 relative flex h-[300px] w-[300px] cursor-grab items-center justify-center active:cursor-grabbing sm:h-[340px] sm:w-[340px]"
+        onPointerDown={handlePointerDown}
+        onPointerMove={handlePointerMove}
+        onPointerUp={handlePointerUp}
+        onPointerCancel={handlePointerUp}
+        title="Drag to rotate · Use buttons below to twist slices"
       >
-        {/* Warm ambient pedestal glow */}
-        <div className="pointer-events-none absolute h-56 w-56 rounded-full bg-[#cb922a]/20 blur-3xl" />
+        <div className="pointer-events-none absolute h-52 w-52 rounded-full bg-[#cb922a]/20 blur-3xl" />
 
-        <motion.div
-          className="preserve-3d relative"
-          style={{ width: CUBE_SIZE, height: CUBE_SIZE }}
-          animate={
-            isAutoSpin
-              ? {
-                  rotateX: [-18, -26, -12, -22, -18],
-                  rotateY: [-25, 65, 155, 245, 335],
-                }
-              : { rotateX: preset.rx, rotateY: preset.ry }
-          }
-          transition={
-            isAutoSpin
-              ? { duration: 24, repeat: Infinity, ease: 'linear' }
-              : { type: 'spring', stiffness: 120, damping: 16 }
-          }
-          whileHover={{ scale: 1.04 }}
+        <div
+          className="preserve-3d relative h-full w-full"
+          style={{
+            transform: `rotateX(${viewRot.rx}deg) rotateY(${viewRot.ry}deg)`,
+          }}
         >
-          {FACES.map((face) => (
+          {/* Stationary cubies */}
+          {staticCubies.map(renderCubie)}
+
+          {/* Active twisting slice layer */}
+          {activeMove && (
             <div
-              key={face.label}
-              className={`absolute inset-0 flex flex-col border-2 border-[#804e30] p-2.5 shadow-2xl ${face.bg}`}
+              className="preserve-3d absolute inset-0"
               style={{
-                transform: face.transform,
-                borderRadius: '8px',
-                backfaceVisibility: 'hidden',
+                transform: activeLayerTransform,
+                transition: activeAngle === 0 ? 'none' : 'transform 290ms cubic-bezier(0.22, 1, 0.36, 1)',
               }}
             >
-              <div className="mb-1.5 flex items-center justify-between border-b border-[#804e30]/35 pb-1">
-                <span className={`font-mono text-[9px] font-bold tracking-wider ${face.accent}`}>
-                  {face.label}
-                </span>
-                <span className="font-mono text-[8px] opacity-70 text-[#271c14]">
-                  {face.sublabel.split(' ')[0]}
-                </span>
-              </div>
-              <div className="grid flex-1 grid-cols-3 grid-rows-3 gap-1.5">
-                {face.tiles.map((tile, i) => (
-                  <div
-                    key={i}
-                    className={`flex items-center justify-center rounded border px-1 text-center font-mono text-[9px] font-semibold leading-tight shadow-inner ${TILE_STYLES[tile.tone]}`}
-                  >
-                    {tile.text}
-                  </div>
-                ))}
-              </div>
+              {rotatingCubies.map(renderCubie)}
             </div>
-          ))}
-        </motion.div>
+          )}
+        </div>
       </div>
 
-      {/* Tactile preset buttons */}
-      <div className="flex flex-wrap items-center justify-center gap-2">
-        {PRESETS.map((p, idx) => {
-          const active = !isAutoSpin && activePreset === idx;
-          return (
-            <button
-              key={p.label}
-              type="button"
-              onClick={() => handleSelect(idx)}
-              className={`wabi-pill border px-2.5 py-1 font-mono text-[10px] font-semibold transition ${
-                active
-                  ? 'border-[#cb922a] bg-[#362b24] text-[#f3e7d0]'
-                  : 'border-[#804e30]/60 bg-[#d6cbb6]/90 text-[#271c14] hover:bg-[#e2d7c2]'
-              }`}
-            >
-              {p.label}
-            </button>
-          );
-        })}
+      {/* Rubik's Slice Twist Controls */}
+      <div className="flex flex-wrap items-center justify-center gap-1.5">
+        {MOVES.map((m) => (
+          <button
+            key={m.label}
+            type="button"
+            onClick={() => enqueueMove(m)}
+            className="wabi-pill border border-[#804e30] bg-[#d6cbb6] px-2.5 py-1 font-mono text-[11px] font-bold text-[#271c14] shadow transition hover:bg-[#f3e7d0] active:scale-95"
+            title={`Twist ${m.label} layer`}
+          >
+            {m.label}
+          </button>
+        ))}
+
         <button
           type="button"
-          onClick={() => setIsAutoSpin((v) => !v)}
-          className="wabi-pill border border-[#804e30]/50 bg-[#0b0f17]/70 px-2.5 py-1 font-mono text-[10px] font-medium text-[#cb922a] transition hover:border-[#cb922a]"
+          onClick={handleScramble}
+          className="wabi-pill inline-flex items-center gap-1 border border-[#cb922a] bg-[#362b24] px-3 py-1 font-mono text-[11px] font-bold text-[#f3e7d0] transition hover:bg-[#271c14] active:scale-95"
         >
-          {isAutoSpin ? 'Pause Spin' : 'Auto Spin'}
+          <Shuffle className="h-3 w-3 text-[#cb922a]" />
+          Scramble
+        </button>
+
+        <button
+          type="button"
+          onClick={handleSolve}
+          disabled={history.length === 0}
+          className="wabi-pill inline-flex items-center gap-1 border border-[#4dba8f]/60 bg-[#1f422c] px-3 py-1 font-mono text-[11px] font-bold text-[#d9f5e6] transition hover:bg-[#28563a] disabled:opacity-45"
+        >
+          <RotateCcw className="h-3 w-3" />
+          Solve
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setAutoSpin((v) => !v)}
+          className="wabi-pill inline-flex items-center gap-1 border border-[#804e30]/60 bg-[#0b0f17]/80 px-2.5 py-1 font-mono text-[10px] font-semibold text-[#cb922a] transition hover:border-[#cb922a]"
+          aria-label="Toggle auto-orbit"
+        >
+          {autoSpin ? <Pause className="h-3 w-3" /> : <Play className="h-3 w-3" />}
         </button>
       </div>
+
       <p className="font-mono text-[11px] text-[#d6cbb6]/65">
-        Click cube or choose a face to inspect the BriefReady pipeline
+        Drag to orbit · Press <strong>U / D / R / L / F</strong> or <strong>Scramble</strong> to twist layers
       </p>
     </div>
   );
