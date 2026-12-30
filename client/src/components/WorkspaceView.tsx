@@ -21,6 +21,9 @@ import {
 } from 'lucide-react';
 import { api } from '../lib/api';
 import type { AuthUser, BriefBundle, ProjectRecord, RequirementStatus } from '../lib/types';
+import { SeasonalBackdrop } from './SeasonalBackdrop';
+import { FrogMascot, type FrogMascotState } from './ui/ai-agent-mascot';
+import { GlassReveal21st } from './ui/liquid-glass-logo-reveal';
 
 interface WorkspaceViewProps {
   user: AuthUser;
@@ -60,6 +63,8 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
   const [copied, setCopied] = useState(false);
+  const [showGlassPreview, setShowGlassPreview] = useState(false);
+  const [mascotState, setMascotState] = useState<FrogMascotState>('idle');
 
   // Share via Resend email state
   const [clientName, setClientName] = useState('');
@@ -98,6 +103,7 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
       return;
     }
     setBusy(true);
+    setMascotState('thinking');
     try {
       const { project: created } = await api.createProject({
         title: title.trim(),
@@ -112,8 +118,10 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
       setRawRequest('');
       setContextNotes('');
       setTab('requirements');
+      setMascotState('done');
       showNotice('ok', 'Brief analyzed with evidence quotes! Review and select questions for your client.');
     } catch (err) {
+      setMascotState('limit');
       showNotice('err', err instanceof Error ? err.message : 'Failed to analyze brief.');
     } finally {
       setBusy(false);
@@ -258,13 +266,21 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
   };
 
   return (
-    <div className="min-h-screen bg-[#0b0f17] text-[#f3e7d0]">
+    <div className="relative min-h-screen bg-[#0b0f17] text-[#f3e7d0]">
+      {/* Seasonal Tree with Falling Leaves Backdrop (from ProofOfBug) */}
+      <SeasonalBackdrop />
+
       {/* Warm Wabi-Sabi Header (matches ProofOfBug) */}
-      <header className="sticky top-0 z-30 flex min-h-14 flex-wrap items-center justify-between gap-2 border-b border-[#804e30]/70 bg-[#a99478]/95 px-4 py-2 text-[#271c14] backdrop-blur-sm sm:px-6">
+      <header className="sticky top-0 z-30 flex min-h-14 flex-wrap items-center justify-between gap-2 border-b border-[#804e30]/70 bg-[#a99478]/92 px-4 py-2 text-[#271c14] backdrop-blur-sm sm:px-6">
         <div className="flex items-center gap-3">
-          <div className="flex h-8 w-8 items-center justify-center rounded border border-[#804e30] bg-[#362b24] text-[#cb922a]">
+          <button
+            type="button"
+            onClick={() => setShowGlassPreview((v) => !v)}
+            className="flex h-8 w-8 items-center justify-center rounded border border-[#804e30] bg-[#362b24] text-[#cb922a] transition hover:scale-105"
+            title="Toggle Liquid Glass Reveal"
+          >
             <FileSearch className="h-4 w-4" />
-          </div>
+          </button>
           <span className="font-display text-lg font-extrabold tracking-tight">BriefReady</span>
           <span className="wabi-pill hidden items-center gap-1 border border-[#804e30]/60 bg-[#d6cbb6] px-2 py-0.5 font-mono text-[10px] font-bold uppercase md:inline-flex">
             <ShieldCheck className="h-3 w-3 text-[#1f5132]" />
@@ -308,9 +324,40 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
         </div>
       )}
 
-      <div className="mx-auto grid max-w-[1360px] grid-cols-1 gap-6 px-4 py-6 sm:px-6 lg:grid-cols-12">
-        {/* Sidebar: Projects List */}
-        <aside className="space-y-3 lg:col-span-3">
+      <div className="relative z-10 mx-auto grid max-w-[1360px] grid-cols-1 gap-6 px-4 py-6 sm:px-6 lg:grid-cols-12">
+        {/* Optional Liquid Glass Logo Reveal Card */}
+        {showGlassPreview && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-6 backdrop-blur-sm" onClick={() => setShowGlassPreview(false)}>
+            <div className="wabi-card overflow-hidden border-2 border-[#cb922a]/70 bg-[#05070b] shadow-2xl" onClick={(e) => e.stopPropagation()}>
+              <GlassReveal21st look="dark" background="#05070b" className="h-[340px] w-[340px] sm:h-[420px] sm:w-[420px]" />
+              <div className="flex items-center justify-between border-t border-[#804e30]/50 px-4 py-2 font-mono text-xs text-[#d6cbb6]">
+                <span>Liquid Glass Reveal · click mark to replay</span>
+                <button type="button" onClick={() => setShowGlassPreview(false)} className="text-[#cb922a] hover:underline">
+                  Close
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Sidebar: Projects List + Live 3D Frogurt Companion */}
+        <aside className="space-y-4 lg:col-span-3">
+          <div className="wabi-card flex flex-col items-center border border-[#804e30]/60 bg-[#151a24]/80 p-3 backdrop-blur-sm">
+            <FrogMascot
+              state={busy ? 'thinking' : rawRequest.trim().length > 0 ? 'working' : mascotState}
+              size={158}
+              name="Frogurt"
+              followPointer
+              statusLabels={{
+                idle: 'Ready to brief',
+                thinking: 'Analyzing…',
+                working: 'Reading draft…',
+                done: 'Brief ready!',
+                limit: 'Needs attention',
+              }}
+            />
+          </div>
+
           <div className="font-mono text-[11px] font-bold uppercase tracking-wider text-[#cb922a]">
             Your Projects ({projects.length})
           </div>

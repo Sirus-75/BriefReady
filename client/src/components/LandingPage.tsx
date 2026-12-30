@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { motion } from 'framer-motion';
-import { ArrowRight, CheckCircle2, FileSearch, GitCompare, MailOpen, ShieldCheck, Send, Sparkles } from 'lucide-react';
+import { ArrowRight, CheckCircle2, FileSearch, GitCompare, MailOpen, Send, Sparkles } from 'lucide-react';
 import { BriefPuzzleCube } from './ui/brief-puzzle-cube';
 
 interface LandingPageProps {
@@ -51,10 +51,6 @@ export const LandingPage: React.FC<LandingPageProps> = ({
               Letter
             </button>
           )}
-          <span className="wabi-pill inline-flex items-center gap-1.5 border border-[#804e30]/70 bg-[#362b24]/90 px-3 py-1 font-mono text-[10px] font-semibold uppercase tracking-wider text-[#cb922a]">
-            <ShieldCheck className="h-3.5 w-3.5" />
-            BuildX Final
-          </span>
         </div>
       </header>
 
