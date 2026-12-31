@@ -229,6 +229,72 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
     }
   };
 
+  const handleOpenInClientEmail = async (mode: 'gmail' | 'mailto') => {
+    if (!project || !brief || !clientEmail.trim()) {
+      showNotice('err', 'Please enter the client email address first.');
+      return;
+    }
+    setBusy(true);
+    try {
+      const res = await api.createInvitation(project.id, {
+        recipient_name: clientName.trim() || 'Client',
+        recipient_email: clientEmail.trim(),
+        ...(inviteMessage.trim() ? { message: inviteMessage.trim() } : {}),
+        selected_question_ids: brief.questions.filter((q) => q.selected_for_client).map((q) => q.id),
+        send_email: false,
+      });
+      setGeneratedLink(res.review_url);
+      setDeliveryMode('preview_only');
+
+      const openQs = brief.questions.filter((q) => q.selected_for_client && q.answer_status === 'open').length;
+      const subject = `Please review your project brief: ${project.title}`;
+      const body = [
+        `Hi ${clientName.trim() || 'there'},`,
+        '',
+        inviteMessage.trim() ||
+          `I’ve prepared a structured summary of your "${project.title}" project request using BriefReady.`,
+        '',
+        `• ${counts.confirmed} Confirmed requirements`,
+        `• ${counts.unclear} Unclear items to clarify`,
+        `• ${counts.missing} Missing decisions`,
+        `• ${openQs} quick question(s) for you`,
+        '',
+        `Review & submit your answers directly here:`,
+        res.review_url,
+        '',
+        `I’ve also downloaded the PDF specification summary to attach to this email.`,
+        '',
+        `Thanks,`,
+        user.name,
+      ].join('\n');
+
+      // Download the polished PDF automatically so the freelancer can drag/attach it in 1 second
+      const safe = project.title.toLowerCase().replace(/[^a-z0-9]+/g, '-').slice(0, 40) || 'briefready';
+      await api.downloadPdf(project.id, `${safe}-v${project.current_version}.pdf`);
+
+      const targetUrl =
+        mode === 'gmail'
+          ? `https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(clientEmail.trim())}&su=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`
+          : `mailto:${encodeURIComponent(clientEmail.trim())}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+
+      window.open(targetUrl, mode === 'gmail' ? '_blank' : '_self', 'noopener,noreferrer');
+
+      const refreshed = await api.getBrief(project.id);
+      onBundleChange(refreshed);
+      await onRefreshProjects();
+      showNotice(
+        'ok',
+        mode === 'gmail'
+          ? 'Opened Gmail Compose with your link & downloaded the PDF to attach!'
+          : 'Opened your Email app with your link & downloaded the PDF to attach!'
+      );
+    } catch (err) {
+      showNotice('err', err instanceof Error ? err.message : 'Unable to prepare email draft.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const handleRecordManualAnswers = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!project) return;
@@ -758,8 +824,32 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
                         className="neo-ink-btn wabi-pill flex w-full items-center justify-center gap-2 border border-[#804e30] bg-[#362b24] py-2.5 text-sm font-bold text-[#f3e7d0] disabled:opacity-60"
                       >
                         <Mail className="h-4 w-4 text-[#cb922a]" />
-                        Send Summary Email &amp; Create Link
+                        Send Automatically via Resend
                       </button>
+
+                      <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                        <button
+                          type="button"
+                          disabled={busy}
+                          onClick={() => void handleOpenInClientEmail('gmail')}
+                          className="wabi-pill inline-flex items-center justify-center gap-1.5 border border-[#804e30] bg-[#f3e7d0] px-3 py-2 text-xs font-bold text-[#271c14] transition hover:bg-white disabled:opacity-60"
+                        >
+                          <ExternalLink className="h-3.5 w-3.5 text-[#804e30]" />
+                          Open in Gmail + PDF
+                        </button>
+                        <button
+                          type="button"
+                          disabled={busy}
+                          onClick={() => void handleOpenInClientEmail('mailto')}
+                          className="wabi-pill inline-flex items-center justify-center gap-1.5 border border-[#804e30] bg-[#f3e7d0] px-3 py-2 text-xs font-bold text-[#271c14] transition hover:bg-white disabled:opacity-60"
+                        >
+                          <Mail className="h-3.5 w-3.5 text-[#804e30]" />
+                          Open Email App + PDF
+                        </button>
+                      </div>
+                      <p className="text-[11px] leading-snug text-[#5e4e41]">
+                        <strong>Gmail / Email App</strong> opens a pre-filled draft from your own email with the portal link and auto-downloads the PDF to attach (works with any client email, zero domain setup).
+                      </p>
                     </div>
 
                     {generatedLink && (
