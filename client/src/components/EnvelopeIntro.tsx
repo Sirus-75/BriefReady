@@ -33,7 +33,7 @@ export const EnvelopeIntro: React.FC<EnvelopeIntroProps> = ({ onAccept }) => {
 
   const dustMotes = useMemo(
     () =>
-      Array.from({ length: 56 }, (_, i) => ({
+      Array.from({ length: 24 }, (_, i) => ({
         id: i,
         left: `${(i * 37.3 + (i % 7) * 5.3) % 100}%`,
         top: `${(i * 61.7 + (i % 5) * 7.1) % 100}%`,

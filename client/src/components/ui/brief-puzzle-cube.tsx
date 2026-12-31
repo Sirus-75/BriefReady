@@ -14,6 +14,7 @@ export interface BriefPuzzleCubeProps {
   activePresetIndex?: number;
   autoSpinDefault?: boolean;
   showControls?: boolean;
+  portalActive?: boolean;
 }
 
 export const CUBE_PRESETS = [
@@ -24,7 +25,6 @@ export const CUBE_PRESETS = [
   { label: 'Security', rx: -1.18, ry: -0.45 },
 ];
 
-// Face order for THREE.BoxGeometry materials: [+x, -x, +y, -y, +z, -z]
 const FACE_CONFIGS = [
   { key: '+x', bg: '#6d4816', border: '#d69d34', fg: '#fff2d8', labels: ['HOME', 'HERO', 'GALL', 'CATS', 'MAP', 'ABOUT', 'BOOK', 'LIST', 'PDF'] },
   { key: '-x', bg: '#6b2922', border: '#df7466', fg: '#ffe6e2', labels: ['V1', 'LINK', 'CALL', 'DIFF', 'RADAR', 'SIGN', 'LOG', 'RLS', 'V2'] },
@@ -39,7 +39,6 @@ const CHOREOGRAPHY: Move[] = [
   { axis: 'x', layer: 1, dir: -1 },
   { axis: 'z', layer: 1, dir: 1 },
   { axis: 'y', layer: -1, dir: -1 },
-  // Exact reverse unwind back to crisp aligned BriefReady cube
   { axis: 'y', layer: -1, dir: 1 },
   { axis: 'z', layer: 1, dir: -1 },
   { axis: 'x', layer: 1, dir: 1 },
@@ -53,11 +52,9 @@ function makeStickerTexture(bg: string, border: string, fg: string, text: string
   c.height = size;
   const ctx = c.getContext('2d')!;
 
-  // Dark rounded base plastic
   ctx.fillStyle = '#18120e';
   ctx.fillRect(0, 0, size, size);
 
-  // Colored sticker tile with clean crisp bevel
   const pad = 12;
   const r = 24;
   ctx.fillStyle = bg;
@@ -74,14 +71,12 @@ function makeStickerTexture(bg: string, border: string, fg: string, text: string
   ctx.strokeStyle = border;
   ctx.stroke();
 
-  // Subtle top glossy highlight (Resend-like crispness in warm BriefReady tone)
   const grad = ctx.createLinearGradient(0, pad, 0, size * 0.55);
   grad.addColorStop(0, 'rgba(255,255,255,0.22)');
   grad.addColorStop(1, 'rgba(255,255,255,0)');
   ctx.fillStyle = grad;
   ctx.fill();
 
-  // Crisp centered label
   ctx.fillStyle = fg;
   ctx.font = 'bold 48px "JetBrains Mono", ui-monospace, monospace';
   ctx.textAlign = 'center';
@@ -100,6 +95,7 @@ export const BriefPuzzleCube: React.FC<BriefPuzzleCubeProps> = ({
   activePresetIndex,
   autoSpinDefault = true,
   showControls = true,
+  portalActive = false,
 }) => {
   const mountRef = useRef<HTMLDivElement>(null);
   const [activePreset, setActivePreset] = useState<number>(activePresetIndex ?? 0);
@@ -108,6 +104,7 @@ export const BriefPuzzleCube: React.FC<BriefPuzzleCubeProps> = ({
   const apiRef = useRef<{
     setAuto: (v: boolean) => void;
     focusPreset: (idx: number) => void;
+    setPortal: (active: boolean) => void;
   } | null>(null);
 
   useEffect(() => {
@@ -122,7 +119,7 @@ export const BriefPuzzleCube: React.FC<BriefPuzzleCubeProps> = ({
       alpha: true,
       powerPreference: 'high-performance',
     });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75));
     renderer.setSize(width, height);
     renderer.setClearColor(0x000000, 0);
     container.appendChild(renderer.domElement);
@@ -131,7 +128,6 @@ export const BriefPuzzleCube: React.FC<BriefPuzzleCubeProps> = ({
     const camera = new THREE.PerspectiveCamera(34, width / height, 0.1, 100);
     camera.position.set(0, 0, 8.2);
 
-    // Crisp warm studio lighting
     scene.add(new THREE.AmbientLight(0xfff4e0, 0.95));
     const key = new THREE.DirectionalLight(0xfff2d6, 1.35);
     key.position.set(5, 7, 8);
@@ -140,7 +136,6 @@ export const BriefPuzzleCube: React.FC<BriefPuzzleCubeProps> = ({
     rim.position.set(-6, -4, -6);
     scene.add(rim);
 
-    // Outer orbit group & inner cube group
     const orbitGroup = new THREE.Group();
     orbitGroup.rotation.set(CUBE_PRESETS[0].rx, CUBE_PRESETS[0].ry, 0);
     scene.add(orbitGroup);
@@ -200,14 +195,13 @@ export const BriefPuzzleCube: React.FC<BriefPuzzleCubeProps> = ({
       }
     }
 
-    // Animation state
     let auto = autoSpinDefault;
+    let portal = portalActive;
     let hovered = false;
     let dragging = false;
     let lastX = 0;
     let lastY = 0;
     let targetRot: { rx: number; ry: number } | null = null;
-
     let stepIdx = 0;
     let waitTimer = 380;
     let activeTwist: {
@@ -218,7 +212,6 @@ export const BriefPuzzleCube: React.FC<BriefPuzzleCubeProps> = ({
     } | null = null;
 
     const resetToSolved = () => {
-      // Detach any mid-twist members back to cubeGroup
       if (activeTwist) {
         for (const m of activeTwist.members) cubeGroup.attach(m);
         activeTwist = null;
@@ -232,20 +225,14 @@ export const BriefPuzzleCube: React.FC<BriefPuzzleCubeProps> = ({
       waitTimer = 420;
     };
 
-    const startNextTwist = () => {
+    const startNextTwist = (duration = 310) => {
       const move = CHOREOGRAPHY[stepIdx % CHOREOGRAPHY.length];
       stepIdx += 1;
       pivotGroup.rotation.set(0, 0, 0);
       pivotGroup.updateMatrixWorld(true);
-
-      const members = cubies.filter((c) => {
-        const val = c.position[move.axis] / step;
-        return Math.round(val) === move.layer;
-      });
-      for (const m of members) {
-        pivotGroup.attach(m);
-      }
-      activeTwist = { move, members, elapsed: 0, duration: 310 };
+      const members = cubies.filter((c) => Math.round(c.position[move.axis] / step) === move.layer);
+      for (const m of members) pivotGroup.attach(m);
+      activeTwist = { move, members, elapsed: 0, duration };
     };
 
     const onPointerDown = (e: PointerEvent) => {
@@ -296,33 +283,37 @@ export const BriefPuzzleCube: React.FC<BriefPuzzleCubeProps> = ({
       const dt = Math.min(50, now - prev);
       prev = now;
 
-      // Smooth orbit
-      if (targetRot) {
-        orbitGroup.rotation.x += (targetRot.rx - orbitGroup.rotation.x) * 0.14;
-        orbitGroup.rotation.y += (targetRot.ry - orbitGroup.rotation.y) * 0.14;
-        if (
-          Math.abs(targetRot.rx - orbitGroup.rotation.x) < 0.003 &&
-          Math.abs(targetRot.ry - orbitGroup.rotation.y) < 0.003
-        ) {
-          targetRot = null;
+      if (portal) {
+        // Real 3D cinematic portal zoom: spin cube fast + drive camera right into it!
+        orbitGroup.rotation.y += dt * 0.0052;
+        orbitGroup.rotation.x += dt * 0.0018;
+        camera.position.z = Math.max(1.8, camera.position.z - dt * 0.0092);
+        if (!activeTwist) startNextTwist(220);
+      } else {
+        camera.position.z += (8.2 - camera.position.z) * 0.12;
+        if (targetRot) {
+          orbitGroup.rotation.x += (targetRot.rx - orbitGroup.rotation.x) * 0.14;
+          orbitGroup.rotation.y += (targetRot.ry - orbitGroup.rotation.y) * 0.14;
+          if (
+            Math.abs(targetRot.rx - orbitGroup.rotation.x) < 0.003 &&
+            Math.abs(targetRot.ry - orbitGroup.rotation.y) < 0.003
+          ) {
+            targetRot = null;
+          }
+        } else if (auto && !dragging) {
+          orbitGroup.rotation.y += dt * 0.00055;
+          orbitGroup.rotation.x = 0.38 + Math.sin(now * 0.0006) * 0.1;
         }
-      } else if (auto && !dragging) {
-        orbitGroup.rotation.y += dt * 0.00055;
-        orbitGroup.rotation.x = 0.38 + Math.sin(now * 0.0006) * 0.1;
       }
 
-      // Silky 310ms slice twists using real THREE.Group rotation (ZERO face bugs!)
       if (activeTwist) {
         activeTwist.elapsed += dt;
         const p = Math.min(1, activeTwist.elapsed / activeTwist.duration);
-        const angle = easeInOutCubic(p) * (Math.PI / 2) * activeTwist.move.dir;
-        pivotGroup.rotation[activeTwist.move.axis] = angle;
-
+        pivotGroup.rotation[activeTwist.move.axis] = easeInOutCubic(p) * (Math.PI / 2) * activeTwist.move.dir;
         if (p >= 1) {
           pivotGroup.updateMatrixWorld(true);
           for (const m of activeTwist.members) {
             cubeGroup.attach(m);
-            // Snap cleanly to integer grid to avoid floating-point drift
             m.position.set(
               Math.round(m.position.x / step) * step,
               Math.round(m.position.y / step) * step,
@@ -335,9 +326,7 @@ export const BriefPuzzleCube: React.FC<BriefPuzzleCubeProps> = ({
         }
       } else if (auto && !hovered && !dragging) {
         waitTimer -= dt;
-        if (waitTimer <= 0) {
-          startNextTwist();
-        }
+        if (waitTimer <= 0) startNextTwist(310);
       }
 
       renderer.render(scene, camera);
@@ -354,6 +343,12 @@ export const BriefPuzzleCube: React.FC<BriefPuzzleCubeProps> = ({
         auto = false;
         resetToSolved();
         targetRot = { rx: CUBE_PRESETS[idx].rx, ry: CUBE_PRESETS[idx].ry };
+      },
+      setPortal(active: boolean) {
+        portal = active;
+        if (active) {
+          targetRot = null;
+        }
       },
     };
 
@@ -374,6 +369,10 @@ export const BriefPuzzleCube: React.FC<BriefPuzzleCubeProps> = ({
       apiRef.current = null;
     };
   }, [autoSpinDefault]);
+
+  useEffect(() => {
+    apiRef.current?.setPortal(portalActive);
+  }, [portalActive]);
 
   useEffect(() => {
     if (activePresetIndex !== undefined && apiRef.current) {
