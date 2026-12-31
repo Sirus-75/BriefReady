@@ -22,7 +22,7 @@ import {
 } from 'lucide-react';
 import { api } from '../lib/api';
 import type { AuthUser, BriefBundle, ProjectRecord, RequirementStatus } from '../lib/types';
-import { SeasonalBackdrop, type Season, type TimeOfDay } from './SeasonalBackdrop';
+import { SeasonalBackdrop } from './SeasonalBackdrop';
 import { FrogMascot, type FrogMascotState } from './ui/ai-agent-mascot';
 import { GlassReveal21st } from './ui/liquid-glass-logo-reveal';
 
@@ -64,8 +64,6 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
   const [showGlassPreview, setShowGlassPreview] = useState(false);
   const [showStamp, setShowStamp] = useState(false);
   const [mascotState, setMascotState] = useState<FrogMascotState>('idle');
-  const [seasonOverride, setSeasonOverride] = useState<Season | undefined>(undefined);
-  const [timeOverride, setTimeOverride] = useState<TimeOfDay | undefined>(undefined);
 
   // Share via Resend email state
   const [clientName, setClientName] = useState('');
@@ -319,8 +317,8 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
 
   return (
     <div className="relative min-h-screen bg-[#0b0f17] text-[#f3e7d0]">
-      {/* Seasonal Tree with Falling Leaves Backdrop (from ProofOfBug) */}
-      <SeasonalBackdrop seasonOverride={seasonOverride} timeOverride={timeOverride} />
+      {/* Seasonal Tree with Falling Leaves Backdrop (automatic real-time & season) */}
+      <SeasonalBackdrop />
 
       {/* Animated BRIEF UNDERSTOOD Completion Stamp */}
       <AnimatePresence>
@@ -377,51 +375,6 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          {/* Live Environment & Seasonal Theme Switcher (desktop header) */}
-          <div className="hidden items-center gap-1 rounded-[7px] border border-[#804e30]/55 bg-[#d6cbb6]/85 p-0.5 font-mono text-[10px] font-bold sm:flex">
-            {(
-              [
-                { id: undefined, label: 'Auto' },
-                { id: 'day' as const, label: 'Day' },
-                { id: 'night' as const, label: 'Night' },
-              ]
-            ).map((t) => (
-              <button
-                key={t.label}
-                type="button"
-                onClick={() => setTimeOverride(t.id)}
-                className={`rounded-[5px] px-2 py-1 transition ${
-                  timeOverride === t.id ? 'bg-[#362b24] text-[#f3e7d0]' : 'text-[#271c14] hover:bg-[#f3e7d0]'
-                }`}
-              >
-                {t.label}
-              </button>
-            ))}
-          </div>
-
-          <div className="hidden items-center gap-1 rounded-[7px] border border-[#804e30]/55 bg-[#d6cbb6]/85 p-0.5 font-mono text-[10px] font-bold md:flex">
-            {(
-              [
-                { id: undefined, label: 'Auto' },
-                { id: 'spring' as const, label: 'Spring' },
-                { id: 'summer' as const, label: 'Summer' },
-                { id: 'autumn' as const, label: 'Autumn' },
-                { id: 'winter' as const, label: 'Winter' },
-              ]
-            ).map((s) => (
-              <button
-                key={s.label}
-                type="button"
-                onClick={() => setSeasonOverride(s.id)}
-                className={`rounded-[5px] px-2 py-1 transition ${
-                  seasonOverride === s.id ? 'bg-[#362b24] text-[#f3e7d0]' : 'text-[#271c14] hover:bg-[#f3e7d0]'
-                }`}
-              >
-                {s.label}
-              </button>
-            ))}
-          </div>
-
           <button
             type="button"
             onClick={() => setShowIntake(true)}
@@ -458,47 +411,6 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
       )}
 
       <div className="relative z-10 mx-auto grid max-w-[1360px] grid-cols-1 gap-5 px-3.5 py-4 sm:gap-6 sm:px-6 sm:py-6 lg:grid-cols-12">
-        {/* Mobile-only sleek Environment & Season Switcher row */}
-        <div className="no-scrollbar flex items-center gap-2 overflow-x-auto pb-1 md:hidden">
-          <div className="flex shrink-0 items-center gap-1 rounded-[7px] border border-[#804e30]/55 bg-[#d6cbb6]/85 p-0.5 font-mono text-[10px] font-bold backdrop-blur-sm">
-            {([
-              { id: undefined, label: 'Auto' },
-              { id: 'day' as const, label: 'Day' },
-              { id: 'night' as const, label: 'Night' },
-            ]).map((t) => (
-              <button
-                key={t.label}
-                type="button"
-                onClick={() => setTimeOverride(t.id)}
-                className={`rounded-[5px] px-2.5 py-1 transition ${
-                  timeOverride === t.id ? 'bg-[#362b24] text-[#f3e7d0]' : 'text-[#271c14]'
-                }`}
-              >
-                {t.label}
-              </button>
-            ))}
-          </div>
-          <div className="flex shrink-0 items-center gap-1 rounded-[7px] border border-[#804e30]/55 bg-[#d6cbb6]/85 p-0.5 font-mono text-[10px] font-bold backdrop-blur-sm">
-            {([
-              { id: undefined, label: 'Auto' },
-              { id: 'spring' as const, label: 'Spring' },
-              { id: 'summer' as const, label: 'Summer' },
-              { id: 'autumn' as const, label: 'Autumn' },
-              { id: 'winter' as const, label: 'Winter' },
-            ]).map((s) => (
-              <button
-                key={s.label}
-                type="button"
-                onClick={() => setSeasonOverride(s.id)}
-                className={`rounded-[5px] px-2.5 py-1 transition ${
-                  seasonOverride === s.id ? 'bg-[#362b24] text-[#f3e7d0]' : 'text-[#271c14]'
-                }`}
-              >
-                {s.label}
-              </button>
-            ))}
-          </div>
-        </div>
         {/* Optional Liquid Glass Logo Reveal Card */}
         {showGlassPreview && (
           <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-6 backdrop-blur-sm" onClick={() => setShowGlassPreview(false)}>
