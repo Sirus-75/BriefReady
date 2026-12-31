@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { AnimatePresence, motion } from 'framer-motion';
 import { ClientPortalView } from './components/ClientPortalView';
 import { EnvelopeIntro } from './components/EnvelopeIntro';
 import { LandingPage } from './components/LandingPage';
@@ -120,16 +121,39 @@ export default function App() {
   }
 
   return (
-    <WorkspaceView
-      user={user}
-      projects={projects}
-      activeBundle={activeBundle}
-      onRefreshProjects={async () => {
-        await loadProjects();
-      }}
-      onSelectProject={selectProject}
-      onBundleChange={setActiveBundle}
-      onLogout={handleLogout}
-    />
+    <AnimatePresence mode="wait">
+      <motion.div
+        key="workspace-stage"
+        initial={{ opacity: 0, scale: 0.985 }}
+        animate={{ opacity: 1, scale: 1 }}
+        exit={{ opacity: 0 }}
+        transition={{ duration: 0.65, ease: [0.22, 1, 0.36, 1] }}
+        className="relative"
+      >
+        {/* Seasonal Mist Curtain sweeping gently upward to reveal the tree & studio */}
+        <motion.div
+          aria-hidden="true"
+          initial={{ y: '0%', opacity: 0.96 }}
+          animate={{ y: '-105%', opacity: 0 }}
+          transition={{ duration: 0.85, ease: [0.22, 1, 0.36, 1] }}
+          className="pointer-events-none fixed inset-0 z-[90]"
+          style={{
+            background:
+              'linear-gradient(180deg, #a99478 0%, #c9baa0 52%, rgba(232,223,208,0.85) 82%, transparent 100%)',
+          }}
+        />
+        <WorkspaceView
+          user={user}
+          projects={projects}
+          activeBundle={activeBundle}
+          onRefreshProjects={async () => {
+            await loadProjects();
+          }}
+          onSelectProject={selectProject}
+          onBundleChange={setActiveBundle}
+          onLogout={handleLogout}
+        />
+      </motion.div>
+    </AnimatePresence>
   );
 }
