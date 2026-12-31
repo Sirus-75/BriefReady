@@ -102,6 +102,21 @@ export const EnvelopeIntro: React.FC<EnvelopeIntroProps> = ({ onAccept }) => {
       onMouseMove={handleMouseMove}
       onMouseLeave={handleMouseLeave}
     >
+      {/* Subtle atmospheric castle backdrop (fades gently in once envelope opens so letter sits over Hogwarts) */}
+      <motion.div
+        className="pointer-events-none fixed inset-0"
+        animate={{ opacity: phase === 'closed' ? 0.16 : 0.62 }}
+        transition={{ duration: 0.9, ease: 'easeOut' }}
+        aria-hidden="true"
+      >
+        <img
+          src="/castle-bg.png"
+          alt=""
+          className="h-full w-full object-cover object-center"
+        />
+        <div className="absolute inset-0 bg-gradient-to-b from-[#0B0D13]/72 via-[#0B0D13]/45 to-[#0B0D13]/82" />
+      </motion.div>
+
       {/* Atmospheric candlelight glow */}
       <div
         className="pointer-events-none fixed inset-0"
@@ -367,9 +382,9 @@ export const EnvelopeIntro: React.FC<EnvelopeIntroProps> = ({ onAccept }) => {
               initial={{ rotateX: -72, opacity: 0.2 }}
               animate={{ rotateX: 0, opacity: 1 }}
               transition={{ ...SPRING_PAPER, delay: 0.06 }}
-              className="relative origin-bottom rounded-t-[6px] border-2 border-b-0 border-[#C5A059]/65 px-7 pb-6 pt-9 text-[#1F1D1A] sm:px-12 sm:pt-11"
+              className="relative origin-bottom rounded-t-[6px] border-2 border-b-0 border-[#C5A059]/70 px-7 pb-6 pt-9 text-[#1F1D1A] backdrop-blur-md sm:px-12 sm:pt-11"
               style={{
-                background: 'linear-gradient(180deg, #F8F1E1 0%, #ECDEC2 100%)',
+                background: 'linear-gradient(180deg, rgba(248, 241, 225, 0.84) 0%, rgba(236, 222, 194, 0.82) 100%)',
                 boxShadow:
                   '0 25px 50px -12px rgba(0,0,0,0.75), inset 0 0 40px rgba(120, 88, 42, 0.16)',
               }}
@@ -420,10 +435,10 @@ export const EnvelopeIntro: React.FC<EnvelopeIntroProps> = ({ onAccept }) => {
               initial={{ rotateX: 68, opacity: 0.2 }}
               animate={{ rotateX: 0, opacity: 1 }}
               transition={{ ...SPRING_PAPER, delay: 0.16 }}
-              className="relative origin-top rounded-b-[6px] border-2 border-t border-[#C5A059]/65 px-7 pb-9 pt-6 text-[#1F1D1A] sm:px-12 sm:pb-11"
+              className="relative origin-top rounded-b-[6px] border-2 border-t border-[#C5A059]/70 px-7 pb-9 pt-6 text-[#1F1D1A] backdrop-blur-md sm:px-12 sm:pb-11"
               style={{
-                borderTopColor: 'rgba(139, 98, 44, 0.28)',
-                background: 'linear-gradient(180deg, #EBDCBF 0%, #DFCCA9 100%)',
+                borderTopColor: 'rgba(139, 98, 44, 0.32)',
+                background: 'linear-gradient(180deg, rgba(235, 220, 191, 0.82) 0%, rgba(223, 204, 169, 0.84) 100%)',
                 boxShadow:
                   '0 25px 50px -12px rgba(0,0,0,0.75), inset 0 0 40px rgba(120, 88, 42, 0.2)',
               }}
