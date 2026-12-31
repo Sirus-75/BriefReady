@@ -6,7 +6,43 @@ import {
 } from './schemas.js';
 
 const PRIMARY_MODEL = process.env.GEMINI_MODEL?.trim() || 'gemini-2.5-flash';
-const FALLBACK_MODELS = Array.from(new Set([PRIMARY_MODEL, 'gemini-2.5-flash', 'gemini-2.0-flash']));
+const FALLBACK_MODELS = Array.from(
+  new Set([
+    PRIMARY_MODEL,
+    'gemini-2.5-flash',
+    'gemini-2.0-flash',
+    'gemini-2.0-flash-lite',
+    'gemini-1.5-flash',
+    'gemini-1.5-flash-latest',
+  ])
+);
+
+let cachedWorkingModel: string | null = null;
+
+async function discoverAvailableGeminiModels(apiKey: string): Promise<string[]> {
+  try {
+    const res = await fetch(
+      `https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(apiKey)}`
+    );
+    if (!res.ok) return [];
+    const json = (await res.json()) as {
+      models?: Array<{ name?: string; supportedGenerationMethods?: string[] }>;
+    };
+    const candidates = (json.models ?? [])
+      .filter((m) => m.name && (m.supportedGenerationMethods ?? []).includes('generateContent'))
+      .map((m) => m.name!.replace(/^models\//, ''))
+      .filter((name) => name.includes('gemini') && !name.includes('embedding') && !name.includes('imagen'));
+
+    // Prefer flash models for speed
+    candidates.sort((a, b) => {
+      const score = (n: string) => (n.includes('2.5-flash') ? 0 : n.includes('2.0-flash') ? 1 : n.includes('flash') ? 2 : 3);
+      return score(a) - score(b);
+    });
+    return candidates.slice(0, 6);
+  } catch {
+    return [];
+  }
+}
 
 function extractJsonObject(raw: string): string {
   const fenced = raw.match(/```(?:json)?\s*([\s\S]*?)```/i);
@@ -44,7 +80,7 @@ async function callGeminiOnce(model: string, apiKey: string, prompt: string): Pr
     maxOutputTokens: 4096,
   };
   // Disable thinking tokens on 2.5 Flash for 3-5x faster responses (avoids Vercel timeouts!)
-  if (model.includes('2.5')) {
+  if (model.includes('2.5-flash')) {
     generationConfig.thinkingConfig = { thinkingBudget: 0 };
   }
 
@@ -97,15 +133,43 @@ async function callGeminiJson(prompt: string): Promise<unknown> {
     throw new AiConfigurationError('API is not connected.');
   }
 
+  const ordered = Array.from(
+    new Set([...(cachedWorkingModel ? [cachedWorkingModel] : []), ...FALLBACK_MODELS])
+  );
+
   let lastErr: unknown;
-  for (const model of FALLBACK_MODELS) {
+  let sawNotFound = false;
+
+  for (const model of ordered) {
     try {
-      return await callGeminiOnce(model, apiKey, prompt);
+      const result = await callGeminiOnce(model, apiKey, prompt);
+      cachedWorkingModel = model;
+      return result;
     } catch (err) {
       lastErr = err;
       if (err instanceof AiConfigurationError) throw err;
+      if (err instanceof AiUpstreamError && err.message.includes('404')) {
+        sawNotFound = true;
+      }
     }
   }
+
+  // Auto-discover any live generateContent Gemini model if hardcoded names returned 404
+  if (sawNotFound) {
+    const discovered = await discoverAvailableGeminiModels(apiKey);
+    for (const model of discovered) {
+      if (ordered.includes(model)) continue;
+      try {
+        const result = await callGeminiOnce(model, apiKey, prompt);
+        cachedWorkingModel = model;
+        return result;
+      } catch (err) {
+        lastErr = err;
+        if (err instanceof AiConfigurationError) throw err;
+      }
+    }
+  }
+
   throw lastErr instanceof Error ? lastErr : new AiUpstreamError('AI analysis failed.', 502);
 }
 

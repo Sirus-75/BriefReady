@@ -395,14 +395,14 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
         </div>
       </header>
 
-      {/* Notice toast */}
+      {/* Notice toast (solid crisp contrast at Day & Night) */}
       {notice && (
-        <div className="mx-auto max-w-[1360px] px-4 pt-3 sm:px-6">
+        <div className="relative z-40 mx-auto max-w-[1360px] px-4 pt-3 sm:px-6">
           <div
-            className={`wabi-pill border px-4 py-2 text-sm font-medium ${
+            className={`wabi-pill border-2 px-4 py-2.5 text-sm font-semibold shadow-lg ${
               notice.type === 'ok'
-                ? 'border-[#4dba8f]/50 bg-[#1f422c] text-[#d9f5e6]'
-                : 'border-[#d66a5c]/60 bg-[#5a221c] text-[#f7dedb]'
+                ? 'border-[#4dba8f] bg-[#1b402a] text-[#e9fff4]'
+                : 'border-[#f29b91] bg-[#7f231c] text-white'
             }`}
           >
             {notice.text}
@@ -486,7 +486,7 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
           {showIntake || !project || !brief ? (
             <form
               onSubmit={handleCreateAndAnalyze}
-              className="wabi-card neo-clay border-2 border-[#804e30]/75 bg-[#d6cbb6]/68 p-6 text-[#271c14] backdrop-blur-md"
+              className="wabi-card neo-clay border-2 border-[#804e30]/80 bg-[#efe6d5]/90 p-6 text-[#271c14] backdrop-blur-md"
             >
               <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
                 <div>
