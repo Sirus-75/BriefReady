@@ -1,23 +1,8 @@
 ﻿import React, { useEffect, useRef, useState } from 'react';
+import * as THREE from 'three';
 import { Pause, Play } from 'lucide-react';
 
 type Axis = 'x' | 'y' | 'z';
-type FaceKey = 'pz' | 'nz' | 'px' | 'nx' | 'ny' | 'py';
-
-interface Sticker {
-  bg: string;
-  border: string;
-  text: string;
-  textColor: string;
-}
-
-interface Cubie {
-  id: string;
-  x: number;
-  y: number;
-  z: number;
-  faces: Partial<Record<FaceKey, Sticker>>;
-}
 
 interface Move {
   axis: Axis;
@@ -32,378 +17,396 @@ export interface BriefPuzzleCubeProps {
 }
 
 export const CUBE_PRESETS = [
-  { label: 'Intake', rx: -22, ry: -32 },
-  { label: '3-Tag Engine', rx: -20, ry: 148 },
-  { label: 'Blueprint', rx: -20, ry: -122 },
-  { label: 'Scope Radar', rx: -20, ry: 58 },
-  { label: 'Security', rx: 66, ry: -26 },
+  { label: 'Intake', rx: 0.42, ry: -0.58 },
+  { label: '3-Tag Engine', rx: 0.36, ry: 2.56 },
+  { label: 'Blueprint', rx: 0.36, ry: -2.14 },
+  { label: 'Scope Radar', rx: 0.36, ry: 1.0 },
+  { label: 'Security', rx: -1.18, ry: -0.45 },
 ];
 
-const CUBIE = 54;
-const GAP = 3;
-const STEP = CUBIE + GAP;
-const HALF = CUBIE / 2;
-
-const FACE_LABELS: Record<FaceKey, { bg: string; border: string; fg: string; labels: string[] }> = {
-  pz: {
-    bg: '#d6cbb6',
-    border: '#8c623d',
-    fg: '#271c14',
-    labels: ['RAW', 'SITE', 'DARK', 'GALL', 'BRIEF', 'FAST?', 'COPY?', 'BOOK?', 'FORM'],
-  },
-  nz: {
-    bg: '#235336',
-    border: '#4dba8f',
-    fg: '#e4fff1',
-    labels: ['OK', 'OK', 'QUOTE', 'TAG', '3-TAG', 'FACT', 'CONF', 'TRACE', 'OK'],
-  },
-  px: {
-    bg: '#6d4816',
-    border: '#d69d34',
-    fg: '#fff2d8',
-    labels: ['HOME', 'HERO', 'GALL', 'CATS', 'MAP', 'ABOUT', 'BOOK', 'LIST', 'PDF'],
-  },
-  nx: {
-    bg: '#6b2922',
-    border: '#df7466',
-    fg: '#ffe6e2',
-    labels: ['V1', 'LINK', 'CALL', 'DIFF', 'RADAR', 'SIGN', 'LOG', 'RLS', 'V2'],
-  },
-  ny: {
-    bg: '#ebe1ce',
-    border: '#997a5a',
-    fg: '#271c14',
-    labels: ['Q1?', 'Q2?', 'Q3?', 'RISK', 'ASK', 'REF?', 'DATE?', 'MAIL', 'WAIT'],
-  },
-  py: {
-    bg: '#362920',
-    border: '#d69d34',
-    fg: '#f7ecda',
-    labels: ['ZOD', 'CSP', 'RATE', 'CORS', 'RLS', 'NO-RP', 'ENV', 'OWN', 'LOG'],
-  },
-};
-
-function createSolvedCube(): Cubie[] {
-  const cubies: Cubie[] = [];
-  const idxMap: Record<FaceKey, number> = { pz: 0, nz: 0, px: 0, nx: 0, ny: 0, py: 0 };
-
-  for (let x = -1; x <= 1; x++) {
-    for (let y = -1; y <= 1; y++) {
-      for (let z = -1; z <= 1; z++) {
-        if (x === 0 && y === 0 && z === 0) continue;
-        const faces: Partial<Record<FaceKey, Sticker>> = {};
-        const addFace = (fk: FaceKey) => {
-          const cfg = FACE_LABELS[fk];
-          const text = cfg.labels[idxMap[fk]++ % cfg.labels.length];
-          faces[fk] = { bg: cfg.bg, border: cfg.border, text, textColor: cfg.fg };
-        };
-        if (z === 1) addFace('pz');
-        if (z === -1) addFace('nz');
-        if (x === 1) addFace('px');
-        if (x === -1) addFace('nx');
-        if (y === -1) addFace('ny');
-        if (y === 1) addFace('py');
-        cubies.push({ id: `${x}_${y}_${z}`, x, y, z, faces });
-      }
-    }
-  }
-  return cubies;
-}
-
-function rotateCoord(x: number, y: number, z: number, axis: Axis, dir: 1 | -1): [number, number, number] {
-  if (axis === 'x') return dir === 1 ? [x, -z, y] : [x, z, -y];
-  if (axis === 'y') return dir === 1 ? [z, y, -x] : [-z, y, x];
-  return dir === 1 ? [-y, x, z] : [y, -x, z];
-}
-
-function rotateFaces(faces: Partial<Record<FaceKey, Sticker>>, axis: Axis, dir: 1 | -1): Partial<Record<FaceKey, Sticker>> {
-  const next: Partial<Record<FaceKey, Sticker>> = {};
-  const map: Record<FaceKey, FaceKey> =
-    axis === 'x'
-      ? dir === 1
-        ? { px: 'px', nx: 'nx', py: 'pz', pz: 'ny', ny: 'nz', nz: 'py' }
-        : { px: 'px', nx: 'nx', pz: 'py', ny: 'pz', nz: 'ny', py: 'nz' }
-      : axis === 'y'
-        ? dir === 1
-          ? { py: 'py', ny: 'ny', pz: 'nx', nx: 'nz', nz: 'px', px: 'pz' }
-          : { py: 'py', ny: 'ny', nx: 'pz', nz: 'nx', px: 'nz', pz: 'px' }
-        : dir === 1
-          ? { pz: 'pz', nz: 'nz', px: 'py', py: 'nx', nx: 'ny', ny: 'px' }
-          : { pz: 'pz', nz: 'nz', py: 'px', nx: 'py', ny: 'nx', px: 'ny' };
-
-  for (const [key, val] of Object.entries(faces) as Array<[FaceKey, Sticker]>) {
-    next[map[key]] = val;
-  }
-  return next;
-}
-
-function applyMove(cubies: Cubie[], move: Move): Cubie[] {
-  return cubies.map((c) => {
-    const inLayer =
-      (move.axis === 'x' && c.x === move.layer) ||
-      (move.axis === 'y' && c.y === move.layer) ||
-      (move.axis === 'z' && c.z === move.layer);
-    if (!inLayer) return c;
-    const [nx, ny, nz] = rotateCoord(c.x, c.y, c.z, move.axis, move.dir);
-    return { ...c, x: nx, y: ny, z: nz, faces: rotateFaces(c.faces, move.axis, move.dir) };
-  });
-}
-
-function faceTransform(face: FaceKey): string {
-  switch (face) {
-    case 'pz': return `translateZ(${HALF}px)`;
-    case 'nz': return `rotateY(180deg) translateZ(${HALF}px)`;
-    case 'px': return `rotateY(90deg) translateZ(${HALF}px)`;
-    case 'nx': return `rotateY(-90deg) translateZ(${HALF}px)`;
-    case 'ny': return `rotateX(90deg) translateZ(${HALF}px)`;
-    case 'py': return `rotateX(-90deg) translateZ(${HALF}px)`;
-  }
-}
+// Face order for THREE.BoxGeometry materials: [+x, -x, +y, -y, +z, -z]
+const FACE_CONFIGS = [
+  { key: '+x', bg: '#6d4816', border: '#d69d34', fg: '#fff2d8', labels: ['HOME', 'HERO', 'GALL', 'CATS', 'MAP', 'ABOUT', 'BOOK', 'LIST', 'PDF'] },
+  { key: '-x', bg: '#6b2922', border: '#df7466', fg: '#ffe6e2', labels: ['V1', 'LINK', 'CALL', 'DIFF', 'RADAR', 'SIGN', 'LOG', 'RLS', 'V2'] },
+  { key: '+y', bg: '#ebe1ce', border: '#997a5a', fg: '#271c14', labels: ['Q1?', 'Q2?', 'Q3?', 'RISK', 'ASK', 'REF?', 'DATE?', 'MAIL', 'WAIT'] },
+  { key: '-y', bg: '#362920', border: '#d69d34', fg: '#f7ecda', labels: ['ZOD', 'CSP', 'RATE', 'CORS', 'RLS', 'NO-RP', 'ENV', 'OWN', 'LOG'] },
+  { key: '+z', bg: '#d6cbb6', border: '#8c623d', fg: '#271c14', labels: ['RAW', 'SITE', 'DARK', 'GALL', 'BRIEF', 'FAST?', 'COPY?', 'BOOK?', 'FORM'] },
+  { key: '-z', bg: '#235336', border: '#4dba8f', fg: '#e4fff1', labels: ['OK', 'OK', 'QUOTE', 'TAG', '3-TAG', 'FACT', 'CONF', 'TRACE', 'OK'] },
+] as const;
 
 const CHOREOGRAPHY: Move[] = [
-  { axis: 'y', layer: -1, dir: 1 },
-  { axis: 'x', layer: 1, dir: 1 },
-  { axis: 'z', layer: 1, dir: -1 },
-  { axis: 'y', layer: 1, dir: -1 },
-  // Unwind smoothly back into alignment
   { axis: 'y', layer: 1, dir: 1 },
-  { axis: 'z', layer: 1, dir: 1 },
   { axis: 'x', layer: 1, dir: -1 },
+  { axis: 'z', layer: 1, dir: 1 },
   { axis: 'y', layer: -1, dir: -1 },
+  // Exact reverse unwind back to crisp aligned BriefReady cube
+  { axis: 'y', layer: -1, dir: 1 },
+  { axis: 'z', layer: 1, dir: -1 },
+  { axis: 'x', layer: 1, dir: 1 },
+  { axis: 'y', layer: 1, dir: -1 },
 ];
 
-const TWIST_MS = 340; // Crisp, snappy twist
-const PAUSE_MS = 480; // Brief clean beat between twists
+function makeStickerTexture(bg: string, border: string, fg: string, text: string): THREE.CanvasTexture {
+  const size = 256;
+  const c = document.createElement('canvas');
+  c.width = size;
+  c.height = size;
+  const ctx = c.getContext('2d')!;
+
+  // Dark rounded base plastic
+  ctx.fillStyle = '#18120e';
+  ctx.fillRect(0, 0, size, size);
+
+  // Colored sticker tile with clean crisp bevel
+  const pad = 12;
+  const r = 24;
+  ctx.fillStyle = bg;
+  ctx.beginPath();
+  ctx.moveTo(pad + r, pad);
+  ctx.arcTo(size - pad, pad, size - pad, size - pad, r);
+  ctx.arcTo(size - pad, size - pad, pad, size - pad, r);
+  ctx.arcTo(pad, size - pad, pad, pad, r);
+  ctx.arcTo(pad, pad, size - pad, pad, r);
+  ctx.closePath();
+  ctx.fill();
+
+  ctx.lineWidth = 6;
+  ctx.strokeStyle = border;
+  ctx.stroke();
+
+  // Subtle top glossy highlight (Resend-like crispness in warm BriefReady tone)
+  const grad = ctx.createLinearGradient(0, pad, 0, size * 0.55);
+  grad.addColorStop(0, 'rgba(255,255,255,0.22)');
+  grad.addColorStop(1, 'rgba(255,255,255,0)');
+  ctx.fillStyle = grad;
+  ctx.fill();
+
+  // Crisp centered label
+  ctx.fillStyle = fg;
+  ctx.font = 'bold 48px "JetBrains Mono", ui-monospace, monospace';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(text, size / 2, size / 2 + 2);
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 4;
+  return tex;
+}
+
+const easeInOutCubic = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
 
 export const BriefPuzzleCube: React.FC<BriefPuzzleCubeProps> = ({
   activePresetIndex,
   autoSpinDefault = true,
   showControls = true,
 }) => {
-  const [cubies, setCubies] = useState<Cubie[]>(() => createSolvedCube());
-  const [activeMove, setActiveMove] = useState<Move | null>(null);
-  const [twistAngle, setTwistAngle] = useState(0);
-  const [isTwisting, setIsTwisting] = useState(false);
-
+  const mountRef = useRef<HTMLDivElement>(null);
   const [activePreset, setActivePreset] = useState<number>(activePresetIndex ?? 0);
   const [isAuto, setIsAuto] = useState(autoSpinDefault);
 
-  // Direct DOM ref for ZERO React re-renders during 60fps orbit!
-  const cubeRef = useRef<HTMLDivElement>(null);
-  const viewRot = useRef({ rx: -22, ry: -32 });
-  const stepIdx = useRef(0);
-  const hovered = useRef(false);
-  const dragging = useRef(false);
-  const lastPtr = useRef({ x: 0, y: 0 });
+  const apiRef = useRef<{
+    setAuto: (v: boolean) => void;
+    focusPreset: (idx: number) => void;
+  } | null>(null);
 
-  const applyViewTransform = (smooth = false) => {
-    const el = cubeRef.current;
-    if (!el) return;
-    el.style.transition = smooth ? 'transform 450ms cubic-bezier(0.22, 1, 0.36, 1)' : 'none';
-    el.style.transform = `translateZ(0) rotateX(${viewRot.current.rx}deg) rotateY(${viewRot.current.ry}deg)`;
-  };
-
-  // Sync preset selection from LandingPage left mode pills
   useEffect(() => {
-    if (activePresetIndex !== undefined) {
-      setActivePreset(activePresetIndex);
-      setIsAuto(false);
-      viewRot.current = {
-        rx: CUBE_PRESETS[activePresetIndex].rx,
-        ry: CUBE_PRESETS[activePresetIndex].ry,
-      };
-      applyViewTransform(true);
-      setCubies(createSolvedCube());
-      setActiveMove(null);
-      setTwistAngle(0);
-      setIsTwisting(false);
-      stepIdx.current = 0;
+    const container = mountRef.current;
+    if (!container) return;
+
+    const width = container.clientWidth || 340;
+    const height = container.clientHeight || 340;
+
+    const renderer = new THREE.WebGLRenderer({
+      antialias: true,
+      alpha: true,
+      powerPreference: 'high-performance',
+    });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setSize(width, height);
+    renderer.setClearColor(0x000000, 0);
+    container.appendChild(renderer.domElement);
+
+    const scene = new THREE.Scene();
+    const camera = new THREE.PerspectiveCamera(34, width / height, 0.1, 100);
+    camera.position.set(0, 0, 8.2);
+
+    // Crisp warm studio lighting
+    scene.add(new THREE.AmbientLight(0xfff4e0, 0.95));
+    const key = new THREE.DirectionalLight(0xfff2d6, 1.35);
+    key.position.set(5, 7, 8);
+    scene.add(key);
+    const rim = new THREE.DirectionalLight(0xcb922a, 0.65);
+    rim.position.set(-6, -4, -6);
+    scene.add(rim);
+
+    // Outer orbit group & inner cube group
+    const orbitGroup = new THREE.Group();
+    orbitGroup.rotation.set(CUBE_PRESETS[0].rx, CUBE_PRESETS[0].ry, 0);
+    scene.add(orbitGroup);
+
+    const cubeGroup = new THREE.Group();
+    orbitGroup.add(cubeGroup);
+
+    const pivotGroup = new THREE.Group();
+    cubeGroup.add(pivotGroup);
+
+    const cubieGeo = new THREE.BoxGeometry(0.95, 0.95, 0.95);
+    const innerMat = new THREE.MeshStandardMaterial({
+      color: 0x1c1612,
+      roughness: 0.45,
+      metalness: 0.15,
+    });
+
+    const textures: THREE.CanvasTexture[] = [];
+    const materials: THREE.Material[] = [innerMat];
+    const cubies: THREE.Mesh[] = [];
+    const homeTransforms: Array<{ pos: THREE.Vector3; quat: THREE.Quaternion }> = [];
+    const counters = [0, 0, 0, 0, 0, 0];
+
+    const makeFaceMat = (faceIdx: number) => {
+      const cfg = FACE_CONFIGS[faceIdx];
+      const text = cfg.labels[counters[faceIdx]++ % cfg.labels.length];
+      const tex = makeStickerTexture(cfg.bg, cfg.border, cfg.fg, text);
+      textures.push(tex);
+      const mat = new THREE.MeshStandardMaterial({
+        map: tex,
+        roughness: 0.34,
+        metalness: 0.12,
+      });
+      materials.push(mat);
+      return mat;
+    };
+
+    const step = 1.02;
+    for (let x = -1; x <= 1; x++) {
+      for (let y = -1; y <= 1; y++) {
+        for (let z = -1; z <= 1; z++) {
+          if (x === 0 && y === 0 && z === 0) continue;
+          const mats = [
+            x === 1 ? makeFaceMat(0) : innerMat,
+            x === -1 ? makeFaceMat(1) : innerMat,
+            y === 1 ? makeFaceMat(2) : innerMat,
+            y === -1 ? makeFaceMat(3) : innerMat,
+            z === 1 ? makeFaceMat(4) : innerMat,
+            z === -1 ? makeFaceMat(5) : innerMat,
+          ];
+          const mesh = new THREE.Mesh(cubieGeo, mats);
+          mesh.position.set(x * step, y * step, z * step);
+          cubeGroup.add(mesh);
+          cubies.push(mesh);
+          homeTransforms.push({ pos: mesh.position.clone(), quat: mesh.quaternion.clone() });
+        }
+      }
     }
-  }, [activePresetIndex]);
 
-  // 60fps direct-DOM orbit loop (zero React state updates!)
-  useEffect(() => {
-    applyViewTransform(false);
-    if (!isAuto) return;
+    // Animation state
+    let auto = autoSpinDefault;
+    let hovered = false;
+    let dragging = false;
+    let lastX = 0;
+    let lastY = 0;
+    let targetRot: { rx: number; ry: number } | null = null;
+
+    let stepIdx = 0;
+    let waitTimer = 380;
+    let activeTwist: {
+      move: Move;
+      members: THREE.Mesh[];
+      elapsed: number;
+      duration: number;
+    } | null = null;
+
+    const resetToSolved = () => {
+      // Detach any mid-twist members back to cubeGroup
+      if (activeTwist) {
+        for (const m of activeTwist.members) cubeGroup.attach(m);
+        activeTwist = null;
+      }
+      pivotGroup.rotation.set(0, 0, 0);
+      cubies.forEach((m, i) => {
+        m.position.copy(homeTransforms[i].pos);
+        m.quaternion.copy(homeTransforms[i].quat);
+      });
+      stepIdx = 0;
+      waitTimer = 420;
+    };
+
+    const startNextTwist = () => {
+      const move = CHOREOGRAPHY[stepIdx % CHOREOGRAPHY.length];
+      stepIdx += 1;
+      pivotGroup.rotation.set(0, 0, 0);
+      pivotGroup.updateMatrixWorld(true);
+
+      const members = cubies.filter((c) => {
+        const val = c.position[move.axis] / step;
+        return Math.round(val) === move.layer;
+      });
+      for (const m of members) {
+        pivotGroup.attach(m);
+      }
+      activeTwist = { move, members, elapsed: 0, duration: 310 };
+    };
+
+    const onPointerDown = (e: PointerEvent) => {
+      dragging = true;
+      lastX = e.clientX;
+      lastY = e.clientY;
+      targetRot = null;
+      renderer.domElement.setPointerCapture(e.pointerId);
+    };
+    const onPointerMove = (e: PointerEvent) => {
+      if (!dragging) return;
+      const dx = e.clientX - lastX;
+      const dy = e.clientY - lastY;
+      lastX = e.clientX;
+      lastY = e.clientY;
+      orbitGroup.rotation.y += dx * 0.008;
+      orbitGroup.rotation.x = Math.max(-1.35, Math.min(1.35, orbitGroup.rotation.x + dy * 0.008));
+    };
+    const onPointerUp = () => {
+      dragging = false;
+    };
+    const onEnter = () => {
+      hovered = true;
+    };
+    const onLeave = () => {
+      hovered = false;
+    };
+
+    renderer.domElement.addEventListener('pointerdown', onPointerDown);
+    renderer.domElement.addEventListener('pointermove', onPointerMove);
+    renderer.domElement.addEventListener('pointerup', onPointerUp);
+    renderer.domElement.addEventListener('pointercancel', onPointerUp);
+    renderer.domElement.addEventListener('mouseenter', onEnter);
+    renderer.domElement.addEventListener('mouseleave', onLeave);
+
+    const ro = new ResizeObserver(() => {
+      const w = container.clientWidth || 340;
+      const h = container.clientHeight || 340;
+      camera.aspect = w / h;
+      camera.updateProjectionMatrix();
+      renderer.setSize(w, h);
+    });
+    ro.observe(container);
+
     let raf = 0;
     let prev = performance.now();
-    const tick = (now: number) => {
-      const dt = now - prev;
+    const animate = (now: number) => {
+      const dt = Math.min(50, now - prev);
       prev = now;
-      if (!dragging.current) {
-        viewRot.current.ry = (viewRot.current.ry + dt * 0.024) % 360;
-        viewRot.current.rx = -22 + Math.sin(now * 0.00055) * 6;
-        applyViewTransform(false);
+
+      // Smooth orbit
+      if (targetRot) {
+        orbitGroup.rotation.x += (targetRot.rx - orbitGroup.rotation.x) * 0.14;
+        orbitGroup.rotation.y += (targetRot.ry - orbitGroup.rotation.y) * 0.14;
+        if (
+          Math.abs(targetRot.rx - orbitGroup.rotation.x) < 0.003 &&
+          Math.abs(targetRot.ry - orbitGroup.rotation.y) < 0.003
+        ) {
+          targetRot = null;
+        }
+      } else if (auto && !dragging) {
+        orbitGroup.rotation.y += dt * 0.00055;
+        orbitGroup.rotation.x = 0.38 + Math.sin(now * 0.0006) * 0.1;
       }
-      raf = requestAnimationFrame(tick);
+
+      // Silky 310ms slice twists using real THREE.Group rotation (ZERO face bugs!)
+      if (activeTwist) {
+        activeTwist.elapsed += dt;
+        const p = Math.min(1, activeTwist.elapsed / activeTwist.duration);
+        const angle = easeInOutCubic(p) * (Math.PI / 2) * activeTwist.move.dir;
+        pivotGroup.rotation[activeTwist.move.axis] = angle;
+
+        if (p >= 1) {
+          pivotGroup.updateMatrixWorld(true);
+          for (const m of activeTwist.members) {
+            cubeGroup.attach(m);
+            // Snap cleanly to integer grid to avoid floating-point drift
+            m.position.set(
+              Math.round(m.position.x / step) * step,
+              Math.round(m.position.y / step) * step,
+              Math.round(m.position.z / step) * step
+            );
+          }
+          pivotGroup.rotation.set(0, 0, 0);
+          activeTwist = null;
+          waitTimer = 380;
+        }
+      } else if (auto && !hovered && !dragging) {
+        waitTimer -= dt;
+        if (waitTimer <= 0) {
+          startNextTwist();
+        }
+      }
+
+      renderer.render(scene, camera);
+      raf = requestAnimationFrame(animate);
     };
-    raf = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(raf);
-  }, [isAuto]);
+    raf = requestAnimationFrame(animate);
 
-  // Crisp fast autonomous slice twists
+    apiRef.current = {
+      setAuto(v: boolean) {
+        auto = v;
+        if (v) targetRot = null;
+      },
+      focusPreset(idx: number) {
+        auto = false;
+        resetToSolved();
+        targetRot = { rx: CUBE_PRESETS[idx].rx, ry: CUBE_PRESETS[idx].ry };
+      },
+    };
+
+    return () => {
+      cancelAnimationFrame(raf);
+      ro.disconnect();
+      renderer.domElement.removeEventListener('pointerdown', onPointerDown);
+      renderer.domElement.removeEventListener('pointermove', onPointerMove);
+      renderer.domElement.removeEventListener('pointerup', onPointerUp);
+      renderer.domElement.removeEventListener('pointercancel', onPointerUp);
+      renderer.domElement.removeEventListener('mouseenter', onEnter);
+      renderer.domElement.removeEventListener('mouseleave', onLeave);
+      cubieGeo.dispose();
+      materials.forEach((m) => m.dispose());
+      textures.forEach((t) => t.dispose());
+      renderer.dispose();
+      renderer.domElement.remove();
+      apiRef.current = null;
+    };
+  }, [autoSpinDefault]);
+
   useEffect(() => {
-    if (!isAuto || isTwisting) return;
-    const delay = window.setTimeout(() => {
-      if (hovered.current || dragging.current) return;
-      const move = CHOREOGRAPHY[stepIdx.current % CHOREOGRAPHY.length];
-      stepIdx.current += 1;
-      setIsTwisting(true);
-      setActiveMove(move);
-      setTwistAngle(0);
-
-      const raf = requestAnimationFrame(() => {
-        setTwistAngle(move.dir * 90);
-      });
-
-      const done = window.setTimeout(() => {
-        setCubies((prev) => applyMove(prev, move));
-        setActiveMove(null);
-        setTwistAngle(0);
-        setIsTwisting(false);
-      }, TWIST_MS + 25);
-
-      return () => {
-        cancelAnimationFrame(raf);
-        window.clearTimeout(done);
-      };
-    }, PAUSE_MS);
-
-    return () => window.clearTimeout(delay);
-  }, [isAuto, isTwisting]);
+    if (activePresetIndex !== undefined && apiRef.current) {
+      setActivePreset(activePresetIndex);
+      setIsAuto(false);
+      apiRef.current.focusPreset(activePresetIndex);
+    }
+  }, [activePresetIndex]);
 
   const handleSelectPreset = (idx: number) => {
     setActivePreset(idx);
     setIsAuto(false);
-    viewRot.current = { rx: CUBE_PRESETS[idx].rx, ry: CUBE_PRESETS[idx].ry };
-    applyViewTransform(true);
-    setCubies(createSolvedCube());
-    setActiveMove(null);
-    setTwistAngle(0);
-    setIsTwisting(false);
-    stepIdx.current = 0;
+    apiRef.current?.focusPreset(idx);
   };
 
-  const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
-    dragging.current = true;
-    lastPtr.current = { x: e.clientX, y: e.clientY };
-    e.currentTarget.setPointerCapture(e.pointerId);
+  const handleToggleAuto = () => {
+    setIsAuto((prev) => {
+      const next = !prev;
+      apiRef.current?.setAuto(next);
+      return next;
+    });
   };
-
-  const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (!dragging.current) return;
-    const dx = e.clientX - lastPtr.current.x;
-    const dy = e.clientY - lastPtr.current.y;
-    lastPtr.current = { x: e.clientX, y: e.clientY };
-    viewRot.current = {
-      rx: Math.max(-75, Math.min(75, viewRot.current.rx - dy * 0.5)),
-      ry: viewRot.current.ry + dx * 0.5,
-    };
-    applyViewTransform(false);
-  };
-
-  const handlePointerUp = () => {
-    dragging.current = false;
-  };
-
-  const inActiveSlice = (c: Cubie) => {
-    if (!activeMove) return false;
-    return (
-      (activeMove.axis === 'x' && c.x === activeMove.layer) ||
-      (activeMove.axis === 'y' && c.y === activeMove.layer) ||
-      (activeMove.axis === 'z' && c.z === activeMove.layer)
-    );
-  };
-
-  const sliceTransform = activeMove
-    ? activeMove.axis === 'x'
-      ? `rotateX(${twistAngle}deg)`
-      : activeMove.axis === 'y'
-        ? `rotateY(${twistAngle}deg)`
-        : `rotateZ(${twistAngle}deg)`
-    : undefined;
-
-  const renderCubie = (c: Cubie) => (
-    <div
-      key={c.id}
-      className="preserve-3d absolute left-1/2 top-1/2"
-      style={{
-        width: CUBIE,
-        height: CUBIE,
-        marginLeft: -HALF,
-        marginTop: -HALF,
-        transform: `translate3d(${c.x * STEP}px, ${c.y * STEP}px, ${c.z * STEP}px)`,
-      }}
-    >
-      {(['pz', 'nz', 'px', 'nx', 'py', 'ny'] as FaceKey[]).map((fk) => {
-        const s = c.faces[fk];
-        return (
-          <div
-            key={fk}
-            className="absolute inset-0 flex items-center justify-center rounded-[5px] border"
-            style={{
-              transform: faceTransform(fk),
-              backgroundColor: s ? s.bg : '#2a2018',
-              borderColor: s ? s.border : '#3f3024',
-            }}
-          >
-            {s && (
-              <span
-                className="font-mono text-[8.5px] font-bold tracking-wider"
-                style={{ color: s.textColor }}
-              >
-                {s.text}
-              </span>
-            )}
-          </div>
-        );
-      })}
-    </div>
-  );
-
-  const staticCubies = cubies.filter((c) => !inActiveSlice(c));
-  const rotatingCubies = cubies.filter((c) => inActiveSlice(c));
 
   return (
-    <div className="flex flex-col items-center gap-5 select-none">
-      {/* 3D Stage */}
+    <div className="flex flex-col items-center gap-4 select-none">
       <div
-        className="perspective-1200 relative flex h-[300px] w-[300px] cursor-grab items-center justify-center active:cursor-grabbing sm:h-[340px] sm:w-[340px]"
+        ref={mountRef}
+        className="relative h-[300px] w-[300px] cursor-grab active:cursor-grabbing sm:h-[340px] sm:w-[340px]"
         style={{
           background: 'radial-gradient(circle, rgba(203,146,42,0.16) 0%, rgba(20,15,11,0) 64%)',
         }}
-        onMouseEnter={() => {
-          hovered.current = true;
-        }}
-        onMouseLeave={() => {
-          hovered.current = false;
-        }}
-        onPointerDown={handlePointerDown}
-        onPointerMove={handlePointerMove}
-        onPointerUp={handlePointerUp}
-        onPointerCancel={handlePointerUp}
-        title="Drag to rotate · Hover to pause twist"
-      >
-        <div
-          ref={cubeRef}
-          className="preserve-3d relative h-full w-full will-change-transform"
-          style={{ transform: 'translateZ(0) rotateX(-22deg) rotateY(-32deg)' }}
-        >
-          {staticCubies.map(renderCubie)}
-
-          {activeMove && (
-            <div
-              className="preserve-3d absolute inset-0 will-change-transform"
-              style={{
-                transform: sliceTransform,
-                transition: twistAngle === 0 ? 'none' : `transform ${TWIST_MS}ms cubic-bezier(0.32, 0.72, 0.24, 1)`,
-              }}
-            >
-              {rotatingCubies.map(renderCubie)}
-            </div>
-          )}
-        </div>
-      </div>
+        title="Drag to orbit · Hover to pause"
+      />
 
       {showControls && (
         <>
@@ -427,7 +430,7 @@ export const BriefPuzzleCube: React.FC<BriefPuzzleCubeProps> = ({
             })}
             <button
               type="button"
-              onClick={() => setIsAuto((v) => !v)}
+              onClick={handleToggleAuto}
               className="wabi-pill inline-flex items-center gap-1 border border-[#804e30]/50 bg-[#0b0f17]/75 px-2.5 py-1 font-mono text-[10px] font-medium text-[#cb922a] transition hover:border-[#cb922a]"
             >
               {isAuto ? <Pause className="h-3 w-3" /> : <Play className="h-3 w-3" />}
@@ -435,7 +438,7 @@ export const BriefPuzzleCube: React.FC<BriefPuzzleCubeProps> = ({
             </button>
           </div>
           <p className="font-mono text-[11px] text-[#d6cbb6]/65">
-            Drag to orbit · Auto-twists &amp; realigns smoothly
+            Drag to orbit · Hardware-accelerated 3D Rubik’s cube
           </p>
         </>
       )}
