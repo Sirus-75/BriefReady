@@ -26,9 +26,7 @@ export class AiConfigurationError extends Error {
 async function callGeminiJson(prompt: string): Promise<unknown> {
   const apiKey = process.env.GEMINI_API_KEY?.trim();
   if (!apiKey) {
-    throw new AiConfigurationError(
-      'GEMINI_API_KEY is not configured. Add it in server/.env (local) or Vercel Project Settings → Environment Variables.'
-    );
+    throw new AiConfigurationError('API is not connected.');
   }
 
   const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(

@@ -92,9 +92,7 @@ export class DatabaseConfigurationError extends Error {
 
 function requireSupabase(): SupabaseClient {
   if (!supabase) {
-    throw new DatabaseConfigurationError(
-      'Database is not connected yet. Add SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY in server/.env (local) or Vercel Project Settings → Environment Variables, and run server/supabase-schema.sql.'
-    );
+    throw new DatabaseConfigurationError('Database and API are not connected.');
   }
   return supabase;
 }
