@@ -11,12 +11,15 @@ export type RequirementCategory =
 export type SourceType = 'original_request' | 'client_answer' | 'freelancer_edit' | 'ai_suggestion';
 export type Priority = 'high' | 'medium' | 'low';
 
+export type RequirementImportance = 'required' | 'optional' | 'not_applicable';
+
 export interface RequirementItem {
   id: string;
   title: string;
   description: string;
   category: RequirementCategory;
   status: RequirementStatus;
+  importance?: RequirementImportance;
   source_quote?: string | null;
   source_type: SourceType;
   page_or_module?: string | null;

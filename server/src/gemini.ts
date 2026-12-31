@@ -186,6 +186,7 @@ async function callGeminiJson(prompt: string): Promise<unknown> {
 
 const VALID_CATEGORIES = new Set(['page', 'feature', 'design', 'content', 'constraint', 'timeline', 'role', 'integration']);
 const VALID_STATUSES = new Set(['Confirmed', 'Unclear', 'Missing']);
+const VALID_IMPORTANCE = new Set(['required', 'optional', 'not_applicable']);
 const VALID_SOURCE_TYPES = new Set(['original_request', 'client_answer', 'freelancer_edit', 'ai_suggestion']);
 const VALID_PRIORITIES = new Set(['high', 'medium', 'low']);
 
@@ -204,12 +205,21 @@ function normalizeAiBrief(raw: unknown): StructuredBrief {
     const sourceType =
       typeof r.source_type === 'string' && VALID_SOURCE_TYPES.has(r.source_type) ? r.source_type : 'original_request';
     const conf = typeof r.confidence === 'number' && Number.isFinite(r.confidence) ? Math.min(1, Math.max(0, r.confidence)) : 0.8;
+    const rawImportance =
+      typeof r.importance === 'string' && VALID_IMPORTANCE.has(r.importance)
+        ? r.importance
+        : status === 'Confirmed'
+          ? 'required'
+          : cat === 'constraint' || cat === 'role' || cat === 'integration'
+            ? 'optional'
+            : 'required';
     return {
       id: str(r.id, `req-${i + 1}`, 64),
       title: str(r.title, `Requirement ${i + 1}`, 200),
       description: str(r.description, 'Needs clarification.', 1200),
       category: cat,
       status,
+      importance: rawImportance,
       source_quote: status === 'Missing' ? null : typeof r.source_quote === 'string' && r.source_quote.trim() ? r.source_quote.trim().slice(0, 600) : null,
       source_type: sourceType,
       page_or_module: typeof r.page_or_module === 'string' && r.page_or_module.trim() ? r.page_or_module.trim().slice(0, 120) : null,
@@ -217,6 +227,15 @@ function normalizeAiBrief(raw: unknown): StructuredBrief {
       unresolved_question:
         typeof r.unresolved_question === 'string' && r.unresolved_question.trim() ? r.unresolved_question.trim().slice(0, 500) : null,
     };
+  });
+
+  // Sort requirements: Confirmed -> Unclear -> Missing, then required -> optional -> not_applicable
+  const statusRank: Record<string, number> = { Confirmed: 0, Unclear: 1, Missing: 2 };
+  const impRank: Record<string, number> = { required: 0, optional: 1, not_applicable: 2 };
+  requirements.sort((a, b) => {
+    const sDiff = (statusRank[a.status] ?? 9) - (statusRank[b.status] ?? 9);
+    if (sDiff !== 0) return sDiff;
+    return (impRank[a.importance] ?? 9) - (impRank[b.importance] ?? 9);
   });
 
   const questions = (Array.isArray(obj.questions) ? obj.questions : []).slice(0, 30).map((item, i) => {
@@ -322,12 +341,18 @@ CRITICAL RELIABILITY & DEPTH RULES:
    - Do NOT repeat questions already explicitly answered in <CLIENT_REQUEST>.
 6. Detect contradictions (e.g., "no accounts" vs "personal dashboard", "minimal MVP" vs "full e-commerce"). Do NOT resolve them automatically; record both exact statements in "contradictions".
 7. Never invent deadlines, budgets, page counts, or integrations as confirmed facts.
-8. For "blueprint_pages", include every confirmed page plus clearly labeled "Proposed" pages needed to clarify the sitemap.
+8. PROJECT TYPE CONSISTENCY RULE: Classify "project_type" strictly from what IS explicitly stated — e.g., if the client asks to "showcase photo frames" and did NOT ask to sell/checkout online, use "Product Showcase Website" (NEVER "E-Commerce & Product Showcase Website").
+9. IMPORTANCE CLASSIFICATION (do NOT treat every Missing item as mandatory!):
+   - "required": Essential clarification needed to define the core project (e.g., pages, primary goal/purchasing intent, design references, content/photo ownership, timeline/acceptance criteria).
+   - "optional": Optional consideration that might be added later (e.g., user accounts/authentication on a showcase site, payment gateway only IF online sales are wanted, blog, newsletter, multi-language).
+   - "not_applicable": Does not make sense for the current project type yet.
+   - Put domain, hosting, and post-launch maintenance under "category": "constraint" (not as missing core features) with "importance": "optional" unless explicitly blocking.
+10. For "blueprint_pages", include every confirmed page plus clearly labeled "Proposed" pages needed to clarify the sitemap.
 
 Return ONLY a valid JSON object matching this exact schema (no extra keys, no markdown):
 {
   "overview": "detailed factual summary (2-4 sentences) clearly distinguishing what is confirmed vs what still needs decisions",
-  "project_type": "specific project type (e.g. Photography Portfolio & Booking Website)",
+  "project_type": "specific accurate project type (e.g. Product Showcase Website — do NOT add E-Commerce unless purchasing is explicitly requested)",
   "requirements": [
     {
       "id": "req-1",
@@ -335,6 +360,7 @@ Return ONLY a valid JSON object matching this exact schema (no extra keys, no ma
       "description": "detailed explanation of what is stated, vague, or missing and what decision is needed",
       "category": "page|feature|design|content|constraint|timeline|role|integration",
       "status": "Confirmed|Unclear|Missing",
+      "importance": "required|optional|not_applicable",
       "source_quote": "exact verbatim quote from client request, or null if Missing",
       "source_type": "original_request|ai_suggestion",
       "page_or_module": "Home|Gallery|Booking|Contact|Admin|Global",

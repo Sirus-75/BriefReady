@@ -144,10 +144,14 @@ export async function generateBriefPdfBuffer(params: {
         align: 'center',
       });
       doc.fillColor(INK).font('Helvetica-Bold').fontSize(9.5).text(r.title, M + 84, cy + 10, { width: CW - 160 });
-      doc.fillColor(MUTED).font('Helvetica').fontSize(7.5).text(r.category.toUpperCase(), W - M - 74, cy + 12, {
-        width: 64,
-        align: 'right',
-      });
+      doc.fillColor(MUTED).font('Helvetica').fontSize(7.5).text(
+        r.status !== 'Confirmed' && r.importance
+          ? `${r.category.toUpperCase()} · ${r.importance === 'not_applicable' ? 'N/A' : r.importance.toUpperCase()}`
+          : r.category.toUpperCase(),
+        W - M - 110,
+        cy + 12,
+        { width: 100, align: 'right' }
+      );
 
       doc.fillColor('#3a2e25').font('Helvetica').fontSize(8.5).text(r.description, M + 12, cy + 30, { width: CW - 24 });
       if (r.source_quote) {

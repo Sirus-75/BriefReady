@@ -24,6 +24,8 @@ export const SourceTypeSchema = z.enum([
 ]);
 export const PrioritySchema = z.enum(['high', 'medium', 'low']);
 
+export const RequirementImportanceSchema = z.enum(['required', 'optional', 'not_applicable']);
+
 export const RequirementItemSchema = z
   .object({
     id: z.string().min(1).max(64),
@@ -31,6 +33,7 @@ export const RequirementItemSchema = z
     description: z.string().min(1).max(1200),
     category: RequirementCategorySchema,
     status: RequirementStatusSchema,
+    importance: RequirementImportanceSchema.default('required'),
     source_quote: z.string().max(600).nullable().optional(),
     source_type: SourceTypeSchema,
     page_or_module: z.string().max(120).nullable().optional(),

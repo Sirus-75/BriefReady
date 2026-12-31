@@ -716,9 +716,24 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
                             “{r.source_quote}”
                           </blockquote>
                         )}
-                        <div className="mt-2 flex items-center justify-between font-mono text-[10px] text-[#a99478]">
+                        <div className="mt-2 flex flex-wrap items-center justify-between gap-2 font-mono text-[10px] text-[#a99478]">
                           <span>{r.category}</span>
-                          <span>source: {r.source_type.replace('_', ' ')}</span>
+                          <div className="flex items-center gap-2">
+                            {r.status !== 'Confirmed' && r.importance && (
+                              <span
+                                className={`rounded px-1.5 py-0.5 text-[9px] font-bold uppercase ${
+                                  r.importance === 'required'
+                                    ? 'bg-[#804e30]/35 text-[#f9ebd2]'
+                                    : r.importance === 'optional'
+                                      ? 'bg-[#2c3442] text-[#c7d2e0]'
+                                      : 'bg-[#242424] text-[#9e9e9e]'
+                                }`}
+                              >
+                                {r.importance === 'not_applicable' ? 'N/A' : r.importance}
+                              </span>
+                            )}
+                            <span>source: {r.source_type.replace('_', ' ')}</span>
+                          </div>
                         </div>
                       </div>
                     ))}
