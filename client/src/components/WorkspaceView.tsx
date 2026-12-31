@@ -263,6 +263,21 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
     }
   };
 
+  const handleRefreshBrief = async () => {
+    if (!project) return;
+    setBusy(true);
+    try {
+      const refreshed = await api.getBrief(project.id);
+      onBundleChange(refreshed);
+      await onRefreshProjects();
+      showNotice('ok', 'Synced latest client responses from database.');
+    } catch (err) {
+      showNotice('err', err instanceof Error ? err.message : 'Unable to refresh brief.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const handleRecordManualAnswers = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!project) return;
@@ -747,6 +762,7 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
 
               {/* TAB 4: Send Email+PDF OR Record In-Person Answers */}
               {tab === 'share' && (
+                <>
                 <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
                   {/* Option A: Freelancer Email (Gmail / Email App) + PDF */}
                   <form
@@ -885,6 +901,119 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
                     </div>
                   </form>
                 </div>
+
+                {/* Live Visual Mail Draft & Tick-Box Answer Sheet (mirrors the email + client portal) */}
+                <div className="wabi-card mt-5 border-2 border-[#804e30] bg-[#faf4e8] p-5 text-[#271c14] shadow-lg">
+                  <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#804e30]/35 pb-3">
+                    <div>
+                      <div className="font-mono text-[10px] font-bold uppercase tracking-widest text-[#804e30]">
+                        Mail &amp; Client Portal Draft Preview
+                      </div>
+                      <h3 className="font-display text-xl font-extrabold">
+                        {project.title} — Response Tick-Box Sheet
+                      </h3>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <span
+                        className={`wabi-pill border px-2.5 py-1 font-mono text-[10px] font-bold uppercase ${
+                          project.status === 'reviewed' || project.status === 'approved'
+                            ? 'border-[#4dba8f]/60 bg-[#e3efe6] text-[#1f5132]'
+                            : 'border-[#cb922a]/60 bg-[#f9ebd2] text-[#7a4b0b]'
+                        }`}
+                      >
+                        {project.status === 'reviewed'
+                          ? 'Updated from Client'
+                          : project.status === 'approved'
+                            ? 'Approved Baseline'
+                            : 'Awaiting Response'}
+                      </span>
+                      <button
+                        type="button"
+                        disabled={busy}
+                        onClick={() => void handleRefreshBrief()}
+                        className="wabi-pill border border-[#804e30] bg-[#d6cbb6] px-3 py-1 font-mono text-[10px] font-bold text-[#271c14] hover:bg-[#e2d7c2] disabled:opacity-60"
+                      >
+                        Refresh Live
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* Requirement Tick Boxes */}
+                  <div className="mt-4">
+                    <div className="mb-2 font-mono text-[10px] font-bold uppercase tracking-wider text-[#804e30]">
+                      Requirements Checklist (auto-checked when Confirmed)
+                    </div>
+                    <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                      {brief.requirements.map((r) => {
+                        const checked = r.status === 'Confirmed';
+                        return (
+                          <div
+                            key={r.id}
+                            className="flex items-start gap-2.5 rounded border border-[#804e30]/30 bg-[#f3e7d0]/70 px-3 py-2 text-xs"
+                          >
+                            <input
+                              type="checkbox"
+                              checked={checked}
+                              readOnly
+                              className="mt-0.5 h-4 w-4 shrink-0 accent-[#1f5132]"
+                            />
+                            <div className="min-w-0">
+                              <div className="font-bold text-[#271c14]">{r.title}</div>
+                              <div className="font-mono text-[10px] text-[#5e4e41]">
+                                {r.status} · {r.source_type.replace('_', ' ')}
+                              </div>
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  {/* Questions & Exact Mail Answers */}
+                  <div className="mt-5">
+                    <div className="mb-2 font-mono text-[10px] font-bold uppercase tracking-wider text-[#804e30]">
+                      Mail Questions &amp; Live Answers
+                    </div>
+                    <div className="space-y-2">
+                      {brief.questions
+                        .filter((q) => q.selected_for_client)
+                        .map((q, idx) => {
+                          const answered = Boolean(q.answer_text);
+                          return (
+                            <div
+                              key={q.id}
+                              className="flex items-start gap-2.5 rounded border border-[#804e30]/30 bg-white/80 px-3 py-2.5 text-xs"
+                            >
+                              <input
+                                type="checkbox"
+                                checked={answered}
+                                readOnly
+                                className="mt-0.5 h-4 w-4 shrink-0 accent-[#1f5132]"
+                              />
+                              <div className="min-w-0 flex-1">
+                                <div className="font-semibold text-[#271c14]">
+                                  {idx + 1}. {q.text}
+                                </div>
+                                {answered ? (
+                                  <div className="mt-1 rounded border border-[#4dba8f]/40 bg-[#e3efe6] px-2 py-1 font-medium text-[#1f5132]">
+                                    {q.answer_text}
+                                    <span className="ml-2 font-mono text-[9px] uppercase opacity-75">
+                                      ({q.answer_source === 'freelancer_manual' ? 'Manual' : 'Client Portal'})
+                                    </span>
+                                  </div>
+                                ) : (
+                                  <div className="mt-1 font-mono text-[10px] italic text-[#804e30]/75">
+                                    Pending client reply…
+                                  </div>
+                                )}
+                              </div>
+                            </div>
+                          );
+                        })}
+                    </div>
+                  </div>
+                </div>
+                </>
               )}
 
               {/* TAB 5: Scope Radar & History */}
