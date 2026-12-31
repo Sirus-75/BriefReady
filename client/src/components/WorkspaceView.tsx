@@ -94,6 +94,27 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
     setTimeout(() => setNotice(null), 5000);
   };
 
+  const handleAnalyzeExistingDraft = async (existingProject: ProjectRecord) => {
+    setBusy(true);
+    setMascotState('thinking');
+    try {
+      await api.analyzeProject(existingProject.id);
+      await onRefreshProjects();
+      await onSelectProject(existingProject.id);
+      setShowIntake(false);
+      setTab('requirements');
+      setMascotState('done');
+      setShowStamp(true);
+      window.setTimeout(() => setShowStamp(false), 2600);
+      showNotice('ok', 'Draft analyzed with evidence quotes!');
+    } catch (err) {
+      setMascotState('limit');
+      showNotice('err', err instanceof Error ? err.message : 'Failed to analyze draft.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const handleCreateAndAnalyze = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!title.trim() || rawRequest.trim().length < 15) {
@@ -461,6 +482,9 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
                     type="button"
                     onClick={() => {
                       setShowIntake(false);
+                      setTitle(p.title);
+                      setRawRequest(p.original_request);
+                      setContextNotes(p.context_notes ?? '');
                       void onSelectProject(p.id);
                     }}
                     className={`wabi-card w-full border p-3 text-left transition ${
@@ -485,16 +509,41 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
         <main className="lg:col-span-9">
           {showIntake || !project || !brief ? (
             <form
-              onSubmit={handleCreateAndAnalyze}
+              onSubmit={(e) => {
+                if (!showIntake && project && !brief) {
+                  e.preventDefault();
+                  void handleAnalyzeExistingDraft(project);
+                } else {
+                  void handleCreateAndAnalyze(e);
+                }
+              }}
               className="wabi-card neo-clay border-2 border-[#804e30]/80 bg-[#efe6d5]/90 p-6 text-[#271c14] backdrop-blur-md"
             >
               <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
                 <div>
                   <span className="font-mono text-[10px] font-bold uppercase tracking-widest text-[#804e30]">
-                    Stage 01 · Intake &amp; Analysis
+                    {!showIntake && project && !brief
+                      ? `Saved Draft (v0) · Ready to Analyze`
+                      : 'Stage 01 · Intake & Analysis'}
                   </span>
-                  <h2 className="font-display text-2xl font-extrabold">Paste a client request</h2>
+                  <h2 className="font-display text-2xl font-extrabold">
+                    {!showIntake && project && !brief ? project.title : 'Paste a client request'}
+                  </h2>
                 </div>
+                {!showIntake && project && !brief && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setTitle('');
+                      setRawRequest('');
+                      setContextNotes('');
+                      setShowIntake(true);
+                    }}
+                    className="wabi-pill border border-[#804e30]/60 bg-[#f3e7d0] px-3 py-1 font-mono text-[10px] font-bold text-[#271c14] hover:bg-white"
+                  >
+                    + Start Blank
+                  </button>
+                )}
               </div>
 
               <div className="space-y-4">
