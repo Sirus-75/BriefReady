@@ -105,7 +105,6 @@ BriefReady/
 ## Getting Started
 
 ```bash
-git clone https://github.com/Sirus-75/BriefReady.git
 cd BriefReady
 npm run install:all
 ```
@@ -128,7 +127,6 @@ npm run dev:client  # Starts React Vite app on http://localhost:5173
 
 ## Deployment
 
-- **Repository:** [https://github.com/Sirus-75/BriefReady](https://github.com/Sirus-75/BriefReady)
 - **Hosting:** Vercel (monorepo `client/` + `server/` routed via `vercel.json`). Add the required environment variables under **Vercel → Project Settings → Environment Variables** (`SUPABASE_URL` as Config; keys & `SESSION_SECRET` as Secret) and redeploy.
 
 ---
