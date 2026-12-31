@@ -1,13 +1,12 @@
 import React, { useMemo, useState } from 'react';
 import { motion } from 'framer-motion';
-import { ArrowRight, MailOpen } from 'lucide-react';
+import { ArrowRight } from 'lucide-react';
 import { BriefPuzzleCube } from './ui/brief-puzzle-cube';
 
 interface LandingPageProps {
   onGuestLogin: (displayName: string) => Promise<void>;
   loading: boolean;
   error: string | null;
-  onReplayLetter?: () => void;
 }
 
 const MODE_TILES: Array<{
@@ -26,7 +25,6 @@ export const LandingPage: React.FC<LandingPageProps> = ({
   onGuestLogin,
   loading,
   error,
-  onReplayLetter,
 }) => {
   const [name, setName] = useState('Guest Freelancer');
   const [selectedIdx, setSelectedIdx] = useState(0);
@@ -157,16 +155,6 @@ export const LandingPage: React.FC<LandingPageProps> = ({
         </span>
 
         <div className="flex items-center gap-2.5">
-          {onReplayLetter && (
-            <button
-              type="button"
-              onClick={onReplayLetter}
-              className="neo-clay wabi-pill inline-flex items-center gap-1.5 border border-[#804e30]/55 bg-[#e6dcc8] px-3.5 py-2 text-xs font-semibold text-[#271c14] transition hover:bg-[#f3e7d0]"
-            >
-              <MailOpen className="h-3.5 w-3.5 text-[#804e30]" />
-              Letter
-            </button>
-          )}
           <button
             type="button"
             onClick={() => void handleStart()}
@@ -284,23 +272,6 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                     'radial-gradient(circle at 46% 48%, rgba(203, 146, 42, 0.14) 0%, rgba(20, 15, 11, 0) 62%)',
                 }}
               />
-
-              {/* Delicate Kintsugi hairline crack (homage to ProofOfBug frame) */}
-              <svg
-                className="pointer-events-none absolute right-0 top-0 h-full w-48 opacity-45"
-                viewBox="0 0 200 500"
-                fill="none"
-                aria-hidden="true"
-              >
-                <path
-                  d="M115 0 L92 110 L132 195 L98 285 L142 375 L108 500"
-                  stroke="#e8dcc6"
-                  strokeWidth="1.2"
-                />
-                <path d="M132 195 L188 212" stroke="#cb922a" strokeWidth="0.9" opacity="0.7" />
-                <path d="M98 285 L52 315" stroke="#e8dcc6" strokeWidth="0.8" opacity="0.6" />
-                <path d="M142 375 L195 360" stroke="#cb922a" strokeWidth="0.8" opacity="0.65" />
-              </svg>
 
               {/* Our Detailed 3D BriefPuzzleCube */}
               <div className="relative z-10 w-full">

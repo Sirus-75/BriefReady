@@ -1,12 +1,13 @@
 import React, { useMemo, useState } from 'react';
 import { motion, AnimatePresence, useMotionValue, useSpring, useTransform } from 'framer-motion';
 import { RotateCcw, Feather, ChevronDown, ChevronUp, Sparkles, X } from 'lucide-react';
+import { ParallaxCastleTransition } from './ui/parallax-scrolling';
 
 export interface EnvelopeIntroProps {
   onAccept: () => void;
 }
 
-type EnvelopePhase = 'closed' | 'opening' | 'letter';
+type EnvelopePhase = 'closed' | 'opening' | 'letter' | 'transition';
 
 const SPRING_PAPER = { type: 'spring' as const, stiffness: 120, damping: 18 };
 
@@ -91,8 +92,8 @@ export const EnvelopeIntro: React.FC<EnvelopeIntroProps> = ({ onAccept }) => {
   const handleAcceptInvitation = () => {
     setSparking(true);
     window.setTimeout(() => {
-      onAccept();
-    }, 640);
+      setPhase('transition');
+    }, 360);
   };
 
   return (
@@ -183,6 +184,11 @@ export const EnvelopeIntro: React.FC<EnvelopeIntroProps> = ({ onAccept }) => {
           <span>Skip</span>
         </button>
       </div>
+
+      {/* Hogwarts-style 4-layer Parallax Roll Transition */}
+      <AnimatePresence>
+        {phase === 'transition' && <ParallaxCastleTransition onComplete={onAccept} />}
+      </AnimatePresence>
 
       {/* Closed / Opening Envelope Stage */}
       <AnimatePresence mode="wait">
@@ -361,13 +367,17 @@ export const EnvelopeIntro: React.FC<EnvelopeIntroProps> = ({ onAccept }) => {
               initial={{ rotateX: -72, opacity: 0.2 }}
               animate={{ rotateX: 0, opacity: 1 }}
               transition={{ ...SPRING_PAPER, delay: 0.06 }}
-              className="origin-bottom rounded-t-[6px] border border-b-0 border-[#C5A059]/55 px-7 pb-6 pt-9 text-[#1F1D1A] sm:px-12 sm:pt-11"
+              className="relative origin-bottom rounded-t-[6px] border-2 border-b-0 border-[#C5A059]/65 px-7 pb-6 pt-9 text-[#1F1D1A] sm:px-12 sm:pt-11"
               style={{
-                background: 'linear-gradient(180deg, #F6EEDD 0%, #ECDEC2 100%)',
+                background: 'linear-gradient(180deg, #F8F1E1 0%, #ECDEC2 100%)',
                 boxShadow:
                   '0 25px 50px -12px rgba(0,0,0,0.75), inset 0 0 40px rgba(120, 88, 42, 0.16)',
               }}
             >
+              {/* Ornate double-gold corner filigree */}
+              <span className="pointer-events-none absolute left-3 top-3 h-7 w-7 border-l-2 border-t-2 border-[#C5A059]/80" />
+              <span className="pointer-events-none absolute right-3 top-3 h-7 w-7 border-r-2 border-t-2 border-[#C5A059]/80" />
+              <div className="pointer-events-none absolute inset-x-4 top-4 h-px bg-gradient-to-r from-[#C5A059]/70 via-transparent to-[#C5A059]/70" />
               <div className="flex flex-col items-center text-center">
                 <div className="flex h-16 w-16 items-center justify-center rounded-full border-2 border-[#C5A059]/70 bg-[#1A472A]/10 shadow-inner">
                   <span
@@ -410,7 +420,7 @@ export const EnvelopeIntro: React.FC<EnvelopeIntroProps> = ({ onAccept }) => {
               initial={{ rotateX: 68, opacity: 0.2 }}
               animate={{ rotateX: 0, opacity: 1 }}
               transition={{ ...SPRING_PAPER, delay: 0.16 }}
-              className="origin-top rounded-b-[6px] border border-t border-[#C5A059]/55 px-7 pb-9 pt-6 text-[#1F1D1A] sm:px-12 sm:pb-11"
+              className="relative origin-top rounded-b-[6px] border-2 border-t border-[#C5A059]/65 px-7 pb-9 pt-6 text-[#1F1D1A] sm:px-12 sm:pb-11"
               style={{
                 borderTopColor: 'rgba(139, 98, 44, 0.28)',
                 background: 'linear-gradient(180deg, #EBDCBF 0%, #DFCCA9 100%)',
@@ -418,6 +428,9 @@ export const EnvelopeIntro: React.FC<EnvelopeIntroProps> = ({ onAccept }) => {
                   '0 25px 50px -12px rgba(0,0,0,0.75), inset 0 0 40px rgba(120, 88, 42, 0.2)',
               }}
             >
+              <span className="pointer-events-none absolute bottom-3 left-3 h-7 w-7 border-b-2 border-l-2 border-[#C5A059]/80" />
+              <span className="pointer-events-none absolute bottom-3 right-3 h-7 w-7 border-b-2 border-r-2 border-[#C5A059]/80" />
+              <div className="pointer-events-none absolute inset-x-4 bottom-4 h-px bg-gradient-to-r from-[#C5A059]/70 via-transparent to-[#C5A059]/70" />
               <div
                 className="space-y-4 text-[17px] leading-relaxed text-[#1F1D1A]"
                 style={{ fontFamily: "'Cormorant Garamond', Georgia, serif" }}

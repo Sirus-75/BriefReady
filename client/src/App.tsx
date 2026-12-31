@@ -115,14 +115,6 @@ export default function App() {
         onGuestLogin={handleGuestLogin}
         loading={authLoading}
         error={authError}
-        onReplayLetter={() => {
-          try {
-            sessionStorage.removeItem('briefready_letter_opened');
-          } catch {
-            // ignore storage error
-          }
-          setLetterOpened(false);
-        }}
       />
     );
   }
