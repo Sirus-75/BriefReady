@@ -388,7 +388,7 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
 
         {/* Sidebar: Projects List + Live 3D Frogurt Companion */}
         <aside className="space-y-4 lg:col-span-3">
-          <div className="wabi-card flex flex-col items-center border border-[#804e30]/60 bg-[#151a24]/80 p-3 backdrop-blur-sm">
+          <div className="wabi-card flex flex-col items-center border border-[#804e30]/55 bg-[#151a24]/58 p-3 backdrop-blur-md">
             <FrogMascot
               state={busy ? 'thinking' : rawRequest.trim().length > 0 ? 'working' : mascotState}
               size={158}
@@ -404,11 +404,11 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
             />
           </div>
 
-          <div className="font-mono text-[11px] font-bold uppercase tracking-wider text-[#cb922a]">
+          <div className="wabi-pill inline-block border border-[#804e30]/40 bg-[#d6cbb6]/80 px-2.5 py-0.5 font-mono text-[11px] font-bold uppercase tracking-wider text-[#271c14] backdrop-blur-sm">
             Your Projects ({projects.length})
           </div>
           {projects.length === 0 ? (
-            <div className="wabi-card border border-[#804e30]/40 bg-[#151a24] p-4 text-xs text-[#d6cbb6]/70">
+            <div className="wabi-card border border-[#804e30]/45 bg-[#151a24]/65 p-4 text-xs text-[#f3e7d0]/85 backdrop-blur-md">
               No projects yet. Paste a vague client request to generate your first evidence-backed brief.
             </div>
           ) : (
@@ -446,7 +446,7 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
           {showIntake || !project || !brief ? (
             <form
               onSubmit={handleCreateAndAnalyze}
-              className="wabi-card neo-clay border-2 border-[#804e30] bg-[#d6cbb6] p-6 text-[#271c14]"
+              className="wabi-card neo-clay border-2 border-[#804e30]/75 bg-[#d6cbb6]/68 p-6 text-[#271c14] backdrop-blur-md"
             >
               <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
                 <div>
@@ -468,7 +468,7 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
                     onChange={(e) => setTitle(e.target.value)}
                     maxLength={160}
                     placeholder="e.g., Photography Portfolio Website"
-                    className="neo-clay-inset wabi-pill w-full border border-[#804e30]/60 bg-[#f3e7d0] px-3.5 py-2.5 text-sm text-[#271c14] focus:border-[#804e30] focus:outline-none"
+                    className="neo-clay-inset wabi-pill w-full border border-[#804e30]/55 bg-[#f3e7d0]/72 px-3.5 py-2.5 text-sm text-[#271c14] backdrop-blur-sm focus:border-[#804e30] focus:outline-none"
                   />
                 </div>
                 <div>
@@ -481,7 +481,7 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
                     maxLength={15000}
                     rows={6}
                     placeholder="Paste the exact email, WhatsApp chat, or note the client sent..."
-                    className="neo-clay-inset wabi-card w-full border border-[#804e30]/60 bg-[#f3e7d0] px-3.5 py-2.5 text-sm leading-relaxed text-[#271c14] focus:border-[#804e30] focus:outline-none"
+                    className="neo-clay-inset wabi-card w-full border border-[#804e30]/55 bg-[#f3e7d0]/72 px-3.5 py-2.5 text-sm leading-relaxed text-[#271c14] backdrop-blur-sm focus:border-[#804e30] focus:outline-none"
                   />
                 </div>
                 <div>
@@ -494,7 +494,7 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
                     onChange={(e) => setContextNotes(e.target.value)}
                     maxLength={5000}
                     placeholder="Optional background (e.g., budget expectations, industry)"
-                    className="neo-clay-inset wabi-pill w-full border border-[#804e30]/60 bg-[#f3e7d0] px-3.5 py-2 text-sm text-[#271c14] focus:border-[#804e30] focus:outline-none"
+                    className="neo-clay-inset wabi-pill w-full border border-[#804e30]/55 bg-[#f3e7d0]/72 px-3.5 py-2 text-sm text-[#271c14] backdrop-blur-sm focus:border-[#804e30] focus:outline-none"
                   />
                 </div>
                 <button
