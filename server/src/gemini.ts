@@ -107,7 +107,7 @@ async function callGeminiOnce(model: string, apiKey: string, prompt: string): Pr
       if (response.status === 401 || response.status === 403) {
         throw new AiConfigurationError('API key is invalid or unauthorized.');
       }
-      throw new AiUpstreamError(`AI service error (${response.status}).`, 502);
+      throw new AiUpstreamError(`AI service error (${response.status} on ${model}).`, response.status === 503 ? 503 : 502);
     }
 
     const data = (await response.json()) as {
@@ -138,8 +138,9 @@ async function callGeminiJson(prompt: string): Promise<unknown> {
     new Set([...(cachedWorkingModel ? [cachedWorkingModel] : []), ...FALLBACK_MODELS])
   );
 
+  const failures: string[] = [];
   let lastErr: unknown;
-  let sawNotFound = false;
+  let sawRecoverable = false;
 
   for (const model of ordered) {
     try {
@@ -149,14 +150,17 @@ async function callGeminiJson(prompt: string): Promise<unknown> {
     } catch (err) {
       lastErr = err;
       if (err instanceof AiConfigurationError) throw err;
-      if (err instanceof AiUpstreamError && (err.message.includes('404') || err.message.includes('503') || err.message.includes('429'))) {
-        sawNotFound = true;
+      if (err instanceof AiUpstreamError) {
+        failures.push(`${model}:${err.statusCode}`);
+        if (err.message.includes('404') || err.message.includes('503') || err.message.includes('429')) {
+          sawRecoverable = true;
+        }
       }
     }
   }
 
-  // Auto-discover any live generateContent Gemini model if hardcoded names returned 404
-  if (sawNotFound) {
+  // Auto-discover any live generateContent Gemini model if hardcoded names failed
+  if (sawRecoverable) {
     const discovered = await discoverAvailableGeminiModels(apiKey);
     for (const model of discovered) {
       if (ordered.includes(model)) continue;
@@ -167,10 +171,16 @@ async function callGeminiJson(prompt: string): Promise<unknown> {
       } catch (err) {
         lastErr = err;
         if (err instanceof AiConfigurationError) throw err;
+        if (err instanceof AiUpstreamError) {
+          failures.push(`${model}:${err.statusCode}`);
+        }
       }
     }
   }
 
+  if (failures.length > 0) {
+    throw new AiUpstreamError(`AI unavailable (${failures.slice(0, 4).join(', ')}).`, 503);
+  }
   throw lastErr instanceof Error ? lastErr : new AiUpstreamError('AI analysis failed.', 502);
 }
 

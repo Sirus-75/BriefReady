@@ -517,7 +517,7 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
                   void handleCreateAndAnalyze(e);
                 }
               }}
-              className="wabi-card neo-clay border-2 border-[#804e30]/80 bg-[#efe6d5]/90 p-6 text-[#271c14] backdrop-blur-md"
+              className="wabi-card neo-clay border-2 border-[#804e30]/75 bg-[#efe6d5]/76 p-6 text-[#271c14] backdrop-blur-md"
             >
               <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
                 <div>
@@ -557,7 +557,7 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
                     onChange={(e) => setTitle(e.target.value)}
                     maxLength={160}
                     placeholder="e.g., Photography Portfolio Website"
-                    className="neo-clay-inset wabi-pill w-full border border-[#804e30]/55 bg-[#f3e7d0]/72 px-3.5 py-2.5 text-sm text-[#271c14] backdrop-blur-sm focus:border-[#804e30] focus:outline-none"
+                    className="neo-clay-inset wabi-pill w-full border border-[#804e30]/55 bg-[#faf5ea]/82 px-3.5 py-2.5 text-sm text-[#271c14] backdrop-blur-sm focus:border-[#804e30] focus:outline-none"
                   />
                 </div>
                 <div>
@@ -570,7 +570,7 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
                     maxLength={15000}
                     rows={6}
                     placeholder="Paste the exact email, WhatsApp chat, or note the client sent..."
-                    className="neo-clay-inset wabi-card w-full border border-[#804e30]/55 bg-[#f3e7d0]/72 px-3.5 py-2.5 text-sm leading-relaxed text-[#271c14] backdrop-blur-sm focus:border-[#804e30] focus:outline-none"
+                    className="neo-clay-inset wabi-card w-full border border-[#804e30]/55 bg-[#faf5ea]/82 px-3.5 py-2.5 text-sm leading-relaxed text-[#271c14] backdrop-blur-sm focus:border-[#804e30] focus:outline-none"
                   />
                 </div>
                 <div>
@@ -583,7 +583,7 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
                     onChange={(e) => setContextNotes(e.target.value)}
                     maxLength={5000}
                     placeholder="Optional background (e.g., budget expectations, industry)"
-                    className="neo-clay-inset wabi-pill w-full border border-[#804e30]/55 bg-[#f3e7d0]/72 px-3.5 py-2 text-sm text-[#271c14] backdrop-blur-sm focus:border-[#804e30] focus:outline-none"
+                    className="neo-clay-inset wabi-pill w-full border border-[#804e30]/55 bg-[#faf5ea]/82 px-3.5 py-2 text-sm text-[#271c14] backdrop-blur-sm focus:border-[#804e30] focus:outline-none"
                   />
                 </div>
                 <button
