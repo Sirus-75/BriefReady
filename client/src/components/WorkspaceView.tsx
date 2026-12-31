@@ -37,9 +37,6 @@ interface WorkspaceViewProps {
 
 type TabKey = 'requirements' | 'blueprint' | 'questions' | 'share' | 'history';
 
-const SAMPLE_REQUEST =
-  'I want a portfolio website for my photography business. It should have a homepage, gallery, about section and contact page. I want a dark theme, an image slider and a booking option. Make it premium-looking and launch quickly. No user accounts needed, though each user needs a personal dashboard to view saved bookings.';
-
 const STATUS_BADGE: Record<RequirementStatus, string> = {
   Confirmed: 'bg-[#1f422c] text-[#a7f0cb] border-[#4dba8f]/50',
   Unclear: 'bg-[#5c3d14] text-[#f9ebd2] border-[#cb922a]/60',
@@ -409,18 +406,6 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
                   </span>
                   <h2 className="font-display text-2xl font-extrabold">Paste a client request</h2>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setTitle('Photography Portfolio Website');
-                    setRawRequest(SAMPLE_REQUEST);
-                    setContextNotes('Solo wedding & commercial photographer; client sent this over WhatsApp.');
-                  }}
-                  className="wabi-pill inline-flex items-center gap-1.5 border border-[#804e30] bg-[#f3e7d0] px-3 py-1.5 font-mono text-[11px] font-semibold text-[#271c14] hover:bg-white"
-                >
-                  <Sparkles className="h-3.5 w-3.5 text-[#804e30]" />
-                  Load Sample Request
-                </button>
               </div>
 
               <div className="space-y-4">

@@ -83,17 +83,32 @@ if (supabaseUrl && supabaseKey) {
   });
 }
 
+export class DatabaseConfigurationError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'DatabaseConfigurationError';
+  }
+}
+
+function requireSupabase(): SupabaseClient {
+  if (!supabase) {
+    throw new DatabaseConfigurationError(
+      'Database is not connected yet. Add SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY in server/.env (local) or Vercel Project Settings → Environment Variables, and run server/supabase-schema.sql.'
+    );
+  }
+  return supabase;
+}
+
 export function isSupabaseActive(): boolean {
   return Boolean(supabase);
 }
 
 export async function ensureUser(id: string, name: string, role: 'freelancer' | 'guest'): Promise<void> {
+  const db = requireSupabase();
   if (!mem.users.has(id)) {
     mem.users.set(id, { id, name, role, created_at: new Date().toISOString() });
   }
-  if (supabase) {
-    await supabase.from('users').upsert({ id, name, role }, { onConflict: 'id' });
-  }
+  await db.from('users').upsert({ id, name, role }, { onConflict: 'id' });
 }
 
 export async function createProject(params: {
@@ -102,6 +117,7 @@ export async function createProject(params: {
   original_request: string;
   context_notes?: string;
 }): Promise<ProjectRecord> {
+  const db = requireSupabase();
   const now = new Date().toISOString();
   const project: ProjectRecord = {
     id: crypto.randomUUID(),
@@ -117,17 +133,15 @@ export async function createProject(params: {
   };
   mem.projects.set(project.id, project);
 
-  if (supabase) {
-    await supabase.from('projects').insert({
-      id: project.id,
-      owner_id: project.owner_id,
-      title: project.title,
-      original_request: project.original_request,
-      context_notes: project.context_notes,
-      status: project.status,
-      current_version: project.current_version,
-    });
-  }
+  await db.from('projects').insert({
+    id: project.id,
+    owner_id: project.owner_id,
+    title: project.title,
+    original_request: project.original_request,
+    context_notes: project.context_notes,
+    status: project.status,
+    current_version: project.current_version,
+  });
   return project;
 }
 

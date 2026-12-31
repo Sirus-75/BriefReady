@@ -7,7 +7,7 @@ import helmet from 'helmet';
 import { ZodError } from 'zod';
 import { createSessionToken, requireAuth } from './auth.js';
 import { generateBriefPdfBuffer, sendClientSummaryEmail } from './email.js';
-import { analyzeClientRequest, applyClientFeedbackToBrief } from './gemini.js';
+import { AiConfigurationError, analyzeClientRequest, applyClientFeedbackToBrief } from './gemini.js';
 import {
   CreateInvitationRequestSchema,
   CreateProjectRequestSchema,
@@ -20,6 +20,7 @@ import {
   addChangeEvent,
   createInvitation,
   createProject,
+  DatabaseConfigurationError,
   ensureUser,
   getInvitationByCode,
   getLatestBriefVersion,
@@ -159,7 +160,7 @@ app.get('/api/health', (_req: Request, res: Response) => {
   res.json({
     ok: true,
     service: 'briefready-api',
-    database: isSupabaseActive() ? 'supabase' : 'in_memory_dev',
+    database: isSupabaseActive() ? 'supabase' : 'not_configured',
     gemini_configured: Boolean(process.env.GEMINI_API_KEY?.trim()),
     resend_configured: Boolean(process.env.RESEND_API_KEY?.trim()),
     security: {
@@ -607,6 +608,10 @@ app.use((err: unknown, _req: Request, res: Response, _next: NextFunction) => {
       error: 'Validation failed: invalid or unexpected fields submitted.',
       issues: err.issues.map((i) => ({ path: i.path.join('.'), message: i.message })),
     });
+    return;
+  }
+  if (err instanceof AiConfigurationError || err instanceof DatabaseConfigurationError) {
+    res.status(503).json({ error: err.message });
     return;
   }
   if (err instanceof Error && err.message.includes('CORS')) {
