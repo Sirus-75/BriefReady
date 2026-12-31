@@ -248,7 +248,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
             <button
               type="submit"
               disabled={loading}
-              className="neo-ink-btn inline-flex items-center justify-center gap-2 rounded-[6px] border border-[#271c14] bg-[#2c221b] px-6 py-3 text-sm font-bold text-[#f3e7d0] transition hover:bg-[#1a120c] disabled:opacity-60"
+              className="neo-ink-btn inline-flex items-center justify-center gap-2 rounded-[6px] border border-[#271c14] bg-[#2c221b] px-6 py-3 text-sm font-bold text-[#f3e7d0] transition hover:bg-[#1a120c] hover:shadow-[0_0_24px_rgba(203,146,42,0.45)] disabled:opacity-60"
             >
               {loading ? 'Opening...' : 'Open Studio'}
               <ArrowRight className="h-4 w-4" />

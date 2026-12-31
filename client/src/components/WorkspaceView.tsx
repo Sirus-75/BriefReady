@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from 'react';
+import { AnimatePresence, motion } from 'framer-motion';
 import {
   AlertTriangle,
   Check,
@@ -61,6 +62,7 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
   const [notice, setNotice] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
   const [copied, setCopied] = useState(false);
   const [showGlassPreview, setShowGlassPreview] = useState(false);
+  const [showStamp, setShowStamp] = useState(false);
   const [mascotState, setMascotState] = useState<FrogMascotState>('idle');
 
   // Share via Resend email state
@@ -115,6 +117,8 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
       setContextNotes('');
       setTab('requirements');
       setMascotState('done');
+      setShowStamp(true);
+      window.setTimeout(() => setShowStamp(false), 2600);
       showNotice('ok', 'Brief analyzed with evidence quotes! Review and select questions for your client.');
     } catch (err) {
       setMascotState('limit');
@@ -315,6 +319,42 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
     <div className="relative min-h-screen bg-[#0b0f17] text-[#f3e7d0]">
       {/* Seasonal Tree with Falling Leaves Backdrop (from ProofOfBug) */}
       <SeasonalBackdrop />
+
+      {/* Animated BRIEF UNDERSTOOD Completion Stamp */}
+      <AnimatePresence>
+        {showStamp && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            onClick={() => setShowStamp(false)}
+            className="fixed inset-0 z-[100] flex cursor-pointer items-center justify-center bg-black/25 backdrop-blur-[2px]"
+          >
+            <motion.div
+              initial={{ scale: 2.3, rotate: -22, opacity: 0 }}
+              animate={{ scale: [2.3, 0.94, 1.02, 1], rotate: [-22, -10, -12, -11], opacity: 1 }}
+              exit={{ scale: 0.9, opacity: 0 }}
+              transition={{ duration: 0.48, ease: [0.22, 1, 0.36, 1] }}
+              className="flex flex-col items-center rounded-[14px] border-[5px] border-[#1f5132] bg-[#f3e7d0]/95 px-10 py-6 text-center shadow-[0_24px_60px_rgba(0,0,0,0.45)]"
+            >
+              <div className="rounded-[8px] border-2 border-[#1f5132]/70 px-6 py-3">
+                <div className="font-mono text-[10px] font-bold uppercase tracking-[0.35em] text-[#804e30]">
+                  Evidence Verified
+                </div>
+                <div
+                  className="mt-1 text-3xl font-extrabold tracking-[0.06em] text-[#1f5132] sm:text-4xl"
+                  style={{ fontFamily: "'Shippori Mincho', serif" }}
+                >
+                  BRIEF UNDERSTOOD
+                </div>
+              </div>
+              <span className="mt-2 font-mono text-[10px] uppercase tracking-widest text-[#5e4e41]">
+                Click anywhere to continue
+              </span>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       {/* Warm Wabi-Sabi Header (matches ProofOfBug) */}
       <header className="sticky top-0 z-30 flex min-h-14 flex-wrap items-center justify-between gap-2 border-b border-[#804e30]/70 bg-[#a99478]/92 px-4 py-2 text-[#271c14] backdrop-blur-sm sm:px-6">

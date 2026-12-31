@@ -20,6 +20,7 @@ export default function App() {
   });
   const [booting, setBooting] = useState(true);
   const [authLoading, setAuthLoading] = useState(false);
+  const [enteringStudio, setEnteringStudio] = useState(false);
   const [authError, setAuthError] = useState<string | null>(null);
   const [projects, setProjects] = useState<ProjectRecord[]>([]);
   const [activeBundle, setActiveBundle] = useState<BriefBundle | null>(null);
@@ -69,15 +70,20 @@ export default function App() {
     setAuthError(null);
     try {
       const { user: u } = await api.guestLogin(displayName);
-      setUser(u);
+      // Play cinematic portal transition into the live dynamic Studio environment
+      setEnteringStudio(true);
       const list = await loadProjects();
       if (list.length > 0) {
         await selectProject(list[0].id);
       }
+      await new Promise((r) => window.setTimeout(r, 1050));
+      setUser(u);
     } catch (err) {
+      setEnteringStudio(false);
       setAuthError(err instanceof Error ? err.message : 'Unable to start guest session.');
     } finally {
       setAuthLoading(false);
+      window.setTimeout(() => setEnteringStudio(false), 650);
     }
   };
 
@@ -112,11 +118,48 @@ export default function App() {
       );
     }
     return (
-      <LandingPage
-        onGuestLogin={handleGuestLogin}
-        loading={authLoading}
-        error={authError}
-      />
+      <>
+        <LandingPage
+          onGuestLogin={handleGuestLogin}
+          loading={authLoading}
+          error={authError}
+        />
+
+        {/* Cinematic Landing -> Studio Portal Transition */}
+        <AnimatePresence>
+          {enteringStudio && (
+            <motion.div
+              key="studio-portal"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.45, ease: 'easeInOut' }}
+              className="pointer-events-none fixed inset-0 z-[110] flex items-center justify-center overflow-hidden bg-[#0c0906]/90 backdrop-blur-md"
+              aria-hidden="true"
+            >
+              {/* Rotating 3D-inspired classification portal ring zooming toward camera */}
+              <motion.div
+                initial={{ scale: 0.55, rotate: 0, opacity: 0.4 }}
+                animate={{ scale: 2.35, rotate: 95, opacity: [0.4, 1, 0.9, 0] }}
+                transition={{ duration: 1.05, ease: [0.22, 1, 0.36, 1] }}
+                className="relative flex h-56 w-56 items-center justify-center rounded-2xl border-2 border-[#cb922a]/80 shadow-[0_0_80px_rgba(203,146,42,0.45)]"
+              >
+                <div className="absolute inset-4 rounded-xl border border-[#4dba8f]/55 rotate-12" />
+                <div className="absolute inset-8 rounded-lg border border-[#d6cbb6]/50 -rotate-12" />
+                <div className="h-16 w-16 rounded-md border border-[#cb922a] bg-[#2c221b]/80" />
+              </motion.div>
+              <motion.p
+                initial={{ opacity: 0, y: 12 }}
+                animate={{ opacity: [0, 1, 1, 0], y: [12, 0, 0, -8] }}
+                transition={{ duration: 1.0 }}
+                className="absolute bottom-20 font-mono text-xs uppercase tracking-[0.35em] text-[#e9c982]"
+              >
+                Opening Studio…
+              </motion.p>
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </>
     );
   }
 
