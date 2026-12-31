@@ -96,8 +96,42 @@ export default function App() {
 
   if (booting) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-[#0b0f17] font-mono text-sm text-[#d6cbb6]">
-        Loading BriefReady...
+      <div className="flex min-h-screen flex-col items-center justify-center gap-4 bg-[#0b0f17] font-mono text-sm text-[#d6cbb6]">
+        {/* Stylish antique-gold "B" crest with shooting stars clipped strictly over the letter */}
+        <div className="relative flex h-20 w-20 items-center justify-center overflow-hidden rounded-full border border-[#cb922a]/40 bg-[#14110d] shadow-[0_0_28px_rgba(203,146,42,0.18)]">
+          <span
+            className="relative z-10 select-none text-5xl font-bold leading-none text-[#e9c982]"
+            style={{
+              fontFamily: "'Cinzel Decorative', Georgia, serif",
+              textShadow: '0 0 18px rgba(203,146,42,0.45)',
+            }}
+          >
+            B
+          </span>
+
+          {/* Shooting star streaks strictly inside the B crest bounds */}
+          <motion.span
+            aria-hidden="true"
+            initial={{ x: -52, y: 28, opacity: 0 }}
+            animate={{ x: 56, y: -32, opacity: [0, 1, 0] }}
+            transition={{ duration: 1.45, repeat: Infinity, repeatDelay: 0.9, ease: 'easeOut' }}
+            className="pointer-events-none absolute z-20 h-[2px] w-10 -rotate-[30deg] rounded-full bg-gradient-to-r from-transparent via-[#fff2cf] to-[#cb922a]"
+          />
+          <motion.span
+            aria-hidden="true"
+            initial={{ x: -46, y: -18, opacity: 0 }}
+            animate={{ x: 50, y: 24, opacity: [0, 0.95, 0] }}
+            transition={{ duration: 1.2, delay: 0.95, repeat: Infinity, repeatDelay: 1.35, ease: 'easeOut' }}
+            className="pointer-events-none absolute z-20 h-[1.5px] w-7 rotate-[24deg] rounded-full bg-gradient-to-r from-transparent via-[#fff7e2] to-[#e9c982]"
+          />
+          <motion.span
+            aria-hidden="true"
+            animate={{ opacity: [0.3, 1, 0.3], scale: [0.8, 1.2, 0.8] }}
+            transition={{ duration: 1.8, repeat: Infinity, ease: 'easeInOut' }}
+            className="pointer-events-none absolute right-4 top-4 z-20 h-1.5 w-1.5 rounded-full bg-[#fff2cf] shadow-[0_0_8px_#cb922a]"
+          />
+        </div>
+        <span className="tracking-wider text-[#d6cbb6]/90">Loading BriefReady...</span>
       </div>
     );
   }
