@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { motion } from 'framer-motion';
 import { ArrowRight } from 'lucide-react';
+import { BeforeAfterShowcase } from './BeforeAfterShowcase';
 import { BriefPuzzleCube } from './ui/brief-puzzle-cube';
 
 interface LandingPageProps {
@@ -299,6 +300,9 @@ export const LandingPage: React.FC<LandingPageProps> = ({
           </div>
         </motion.div>
       </main>
+
+      {/* Scroll-down Before & After Transformation */}
+      <BeforeAfterShowcase onStart={() => void handleStart()} loading={loading} />
     </div>
   );
 };
