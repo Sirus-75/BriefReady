@@ -5,13 +5,14 @@ import {
   type StructuredBrief,
 } from './schemas.js';
 
-const PRIMARY_MODEL = process.env.GEMINI_MODEL?.trim() || 'gemini-2.5-flash';
+const PRIMARY_MODEL = process.env.GEMINI_MODEL?.trim() || 'gemini-2.0-flash';
 const FALLBACK_MODELS = Array.from(
   new Set([
     PRIMARY_MODEL,
-    'gemini-2.5-flash',
     'gemini-2.0-flash',
     'gemini-2.0-flash-lite',
+    'gemini-2.5-flash-lite',
+    'gemini-2.5-flash',
     'gemini-1.5-flash',
     'gemini-1.5-flash-latest',
   ])
@@ -148,7 +149,7 @@ async function callGeminiJson(prompt: string): Promise<unknown> {
     } catch (err) {
       lastErr = err;
       if (err instanceof AiConfigurationError) throw err;
-      if (err instanceof AiUpstreamError && err.message.includes('404')) {
+      if (err instanceof AiUpstreamError && (err.message.includes('404') || err.message.includes('503') || err.message.includes('429'))) {
         sawNotFound = true;
       }
     }
