@@ -438,7 +438,7 @@ export const BriefPuzzleCube: React.FC<BriefPuzzleCubeProps> = ({
             </button>
           </div>
           <p className="font-mono text-[11px] text-[#d6cbb6]/65">
-            Drag to orbit · Hardware-accelerated 3D Rubik’s cube
+            Drag to orbit
           </p>
         </>
       )}
