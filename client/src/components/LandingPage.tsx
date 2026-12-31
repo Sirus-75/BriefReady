@@ -90,6 +90,24 @@ export const LandingPage: React.FC<LandingPageProps> = ({
         </defs>
       </svg>
 
+      {/* Ultra-light golden open-book ambient background (preserves #a99478 warm plaster color) */}
+      <motion.div
+        className="pointer-events-none fixed inset-0 overflow-hidden"
+        initial={{ opacity: 0, scale: 1.02 }}
+        animate={{ opacity: 0.14, scale: [1.02, 1.06, 1.02] }}
+        transition={{
+          opacity: { duration: 1.4, ease: 'easeOut' },
+          scale: { duration: 22, repeat: Infinity, ease: 'easeInOut' },
+        }}
+        aria-hidden="true"
+      >
+        <img
+          src="/landing-book-bg.jpg"
+          alt=""
+          className="h-full w-full object-cover object-center mix-blend-multiply"
+        />
+      </motion.div>
+
       {/* Plaster wall texture (faded behind left text column for crisp legibility) */}
       <div
         className="pointer-events-none fixed inset-0 opacity-[0.2] mix-blend-multiply"
