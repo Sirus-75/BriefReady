@@ -401,7 +401,7 @@ export const BriefPuzzleCube: React.FC<BriefPuzzleCubeProps> = ({
     <div className="flex flex-col items-center gap-4 select-none">
       <div
         ref={mountRef}
-        className="relative h-[300px] w-[300px] cursor-grab active:cursor-grabbing sm:h-[340px] sm:w-[340px]"
+        className="relative h-[265px] w-[265px] cursor-grab touch-none active:cursor-grabbing sm:h-[340px] sm:w-[340px]"
         style={{
           background: 'radial-gradient(circle, rgba(203,146,42,0.16) 0%, rgba(20,15,11,0) 64%)',
         }}

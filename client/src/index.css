@@ -7,6 +7,8 @@
   body,
   #root {
     min-height: 100%;
+    overflow-x: hidden;
+    -webkit-tap-highlight-color: transparent;
     background-color: #0b0f17;
     color: #f3e7d0;
     font-family: 'Zen Kaku Gothic New', 'Inter', sans-serif;
@@ -91,4 +93,14 @@
 }
 .backface-hidden {
   backface-visibility: hidden;
+}
+
+/* Smooth mobile horizontal tab scrolling without clunky scrollbars */
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
 }

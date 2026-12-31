@@ -32,10 +32,11 @@ export const LandingPage: React.FC<LandingPageProps> = ({
   const [cubePreset, setCubePreset] = useState<number | undefined>(undefined);
   const activeTile = MODE_TILES[selectedIdx] ?? MODE_TILES[0];
 
-  // Roaming warm ivory & antique-gold dust particles (matches ProofOfBug)
+  // Roaming warm ivory & antique-gold dust particles (adaptive count for 60fps on mobile)
+  const isCompactViewport = typeof window !== 'undefined' && window.innerWidth < 768;
   const roamingMotes = useMemo(
     () =>
-      Array.from({ length: 120 }, (_, i) => {
+      Array.from({ length: isCompactViewport ? 48 : 110 }, (_, i) => {
         const tier = i % 5;
         const size =
           tier === 0 || tier === 1
@@ -55,7 +56,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
           isGold: i % 4 === 0,
         };
       }),
-    []
+    [isCompactViewport]
   );
 
   const handleStart = async (e?: React.FormEvent) => {

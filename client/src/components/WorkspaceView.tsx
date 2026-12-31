@@ -377,7 +377,7 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          {/* Live Environment & Seasonal Theme Switcher */}
+          {/* Live Environment & Seasonal Theme Switcher (desktop header) */}
           <div className="hidden items-center gap-1 rounded-[7px] border border-[#804e30]/55 bg-[#d6cbb6]/85 p-0.5 font-mono text-[10px] font-bold sm:flex">
             {(
               [
@@ -457,7 +457,48 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
         </div>
       )}
 
-      <div className="relative z-10 mx-auto grid max-w-[1360px] grid-cols-1 gap-6 px-4 py-6 sm:px-6 lg:grid-cols-12">
+      <div className="relative z-10 mx-auto grid max-w-[1360px] grid-cols-1 gap-5 px-3.5 py-4 sm:gap-6 sm:px-6 sm:py-6 lg:grid-cols-12">
+        {/* Mobile-only sleek Environment & Season Switcher row */}
+        <div className="no-scrollbar flex items-center gap-2 overflow-x-auto pb-1 md:hidden">
+          <div className="flex shrink-0 items-center gap-1 rounded-[7px] border border-[#804e30]/55 bg-[#d6cbb6]/85 p-0.5 font-mono text-[10px] font-bold backdrop-blur-sm">
+            {([
+              { id: undefined, label: 'Auto' },
+              { id: 'day' as const, label: 'Day' },
+              { id: 'night' as const, label: 'Night' },
+            ]).map((t) => (
+              <button
+                key={t.label}
+                type="button"
+                onClick={() => setTimeOverride(t.id)}
+                className={`rounded-[5px] px-2.5 py-1 transition ${
+                  timeOverride === t.id ? 'bg-[#362b24] text-[#f3e7d0]' : 'text-[#271c14]'
+                }`}
+              >
+                {t.label}
+              </button>
+            ))}
+          </div>
+          <div className="flex shrink-0 items-center gap-1 rounded-[7px] border border-[#804e30]/55 bg-[#d6cbb6]/85 p-0.5 font-mono text-[10px] font-bold backdrop-blur-sm">
+            {([
+              { id: undefined, label: 'Auto' },
+              { id: 'spring' as const, label: 'Spring' },
+              { id: 'summer' as const, label: 'Summer' },
+              { id: 'autumn' as const, label: 'Autumn' },
+              { id: 'winter' as const, label: 'Winter' },
+            ]).map((s) => (
+              <button
+                key={s.label}
+                type="button"
+                onClick={() => setSeasonOverride(s.id)}
+                className={`rounded-[5px] px-2.5 py-1 transition ${
+                  seasonOverride === s.id ? 'bg-[#362b24] text-[#f3e7d0]' : 'text-[#271c14]'
+                }`}
+              >
+                {s.label}
+              </button>
+            ))}
+          </div>
+        </div>
         {/* Optional Liquid Glass Logo Reveal Card */}
         {showGlassPreview && (
           <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-6 backdrop-blur-sm" onClick={() => setShowGlassPreview(false)}>
@@ -662,8 +703,8 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
                 </div>
               </div>
 
-              {/* Navigation Tabs */}
-              <div className="flex flex-wrap gap-2 border-b border-[#804e30]/40 pb-2">
+              {/* Navigation Tabs (smooth horizontal swipe on mobile) */}
+              <div className="no-scrollbar flex flex-nowrap gap-2 overflow-x-auto border-b border-[#804e30]/40 pb-2 sm:flex-wrap">
                 {(
                   [
                     { id: 'requirements', label: '3-Tag Requirements', icon: FileSearch },
@@ -677,7 +718,7 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
                     key={t.id}
                     type="button"
                     onClick={() => setTab(t.id)}
-                    className={`wabi-pill inline-flex items-center gap-1.5 border px-3 py-1.5 text-xs font-bold transition ${
+                    className={`wabi-pill inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap border px-3 py-1.5 text-xs font-bold transition ${
                       tab === t.id
                         ? 'border-[#cb922a] bg-[#362b24] text-[#f3e7d0]'
                         : 'border-[#804e30]/40 bg-[#151a24] text-[#d6cbb6]/80 hover:border-[#804e30]'
