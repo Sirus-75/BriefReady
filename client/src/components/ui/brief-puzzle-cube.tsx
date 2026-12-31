@@ -39,46 +39,46 @@ export const CUBE_PRESETS = [
   { label: 'Security', rx: 66, ry: -26 },
 ];
 
-const CUBIE = 56;
-const GAP = 4;
+const CUBIE = 54;
+const GAP = 3;
 const STEP = CUBIE + GAP;
 const HALF = CUBIE / 2;
 
 const FACE_LABELS: Record<FaceKey, { bg: string; border: string; fg: string; labels: string[] }> = {
   pz: {
     bg: '#d6cbb6',
-    border: '#804e30',
+    border: '#8c623d',
     fg: '#271c14',
     labels: ['RAW', 'SITE', 'DARK', 'GALL', 'BRIEF', 'FAST?', 'COPY?', 'BOOK?', 'FORM'],
   },
   nz: {
-    bg: '#1f422c',
+    bg: '#235336',
     border: '#4dba8f',
-    fg: '#d9f5e6',
+    fg: '#e4fff1',
     labels: ['OK', 'OK', 'QUOTE', 'TAG', '3-TAG', 'FACT', 'CONF', 'TRACE', 'OK'],
   },
   px: {
-    bg: '#5c3d14',
-    border: '#cb922a',
-    fg: '#f9ebd2',
+    bg: '#6d4816',
+    border: '#d69d34',
+    fg: '#fff2d8',
     labels: ['HOME', 'HERO', 'GALL', 'CATS', 'MAP', 'ABOUT', 'BOOK', 'LIST', 'PDF'],
   },
   nx: {
-    bg: '#5a221c',
-    border: '#d66a5c',
-    fg: '#f7dedb',
+    bg: '#6b2922',
+    border: '#df7466',
+    fg: '#ffe6e2',
     labels: ['V1', 'LINK', 'CALL', 'DIFF', 'RADAR', 'SIGN', 'LOG', 'RLS', 'V2'],
   },
   ny: {
-    bg: '#e6dcc8',
-    border: '#8c7054',
+    bg: '#ebe1ce',
+    border: '#997a5a',
     fg: '#271c14',
     labels: ['Q1?', 'Q2?', 'Q3?', 'RISK', 'ASK', 'REF?', 'DATE?', 'MAIL', 'WAIT'],
   },
   py: {
-    bg: '#2c221b',
-    border: '#cb922a',
-    fg: '#f3e7d0',
+    bg: '#362920',
+    border: '#d69d34',
+    fg: '#f7ecda',
     labels: ['ZOD', 'CSP', 'RATE', 'CORS', 'RLS', 'NO-RP', 'ENV', 'OWN', 'LOG'],
   },
 };
@@ -160,18 +160,20 @@ function faceTransform(face: FaceKey): string {
   }
 }
 
-// Resend-like smooth choreographed cycle (twists 4 slices out, then gracefully solves back in reverse!)
 const CHOREOGRAPHY: Move[] = [
   { axis: 'y', layer: -1, dir: 1 },
   { axis: 'x', layer: 1, dir: 1 },
   { axis: 'z', layer: 1, dir: -1 },
   { axis: 'y', layer: 1, dir: -1 },
-  // gracefully unwind back to crisp aligned BriefReady cube
+  // Unwind smoothly back into alignment
   { axis: 'y', layer: 1, dir: 1 },
   { axis: 'z', layer: 1, dir: 1 },
   { axis: 'x', layer: 1, dir: -1 },
   { axis: 'y', layer: -1, dir: -1 },
 ];
+
+const TWIST_MS = 340; // Crisp, snappy twist
+const PAUSE_MS = 480; // Brief clean beat between twists
 
 export const BriefPuzzleCube: React.FC<BriefPuzzleCubeProps> = ({
   activePresetIndex,
@@ -185,21 +187,32 @@ export const BriefPuzzleCube: React.FC<BriefPuzzleCubeProps> = ({
 
   const [activePreset, setActivePreset] = useState<number>(activePresetIndex ?? 0);
   const [isAuto, setIsAuto] = useState(autoSpinDefault);
-  const [viewRot, setViewRot] = useState({ rx: -22, ry: -32 });
+
+  // Direct DOM ref for ZERO React re-renders during 60fps orbit!
+  const cubeRef = useRef<HTMLDivElement>(null);
+  const viewRot = useRef({ rx: -22, ry: -32 });
   const stepIdx = useRef(0);
   const hovered = useRef(false);
   const dragging = useRef(false);
   const lastPtr = useRef({ x: 0, y: 0 });
+
+  const applyViewTransform = (smooth = false) => {
+    const el = cubeRef.current;
+    if (!el) return;
+    el.style.transition = smooth ? 'transform 450ms cubic-bezier(0.22, 1, 0.36, 1)' : 'none';
+    el.style.transform = `translateZ(0) rotateX(${viewRot.current.rx}deg) rotateY(${viewRot.current.ry}deg)`;
+  };
 
   // Sync preset selection from LandingPage left mode pills
   useEffect(() => {
     if (activePresetIndex !== undefined) {
       setActivePreset(activePresetIndex);
       setIsAuto(false);
-      setViewRot({
+      viewRot.current = {
         rx: CUBE_PRESETS[activePresetIndex].rx,
         ry: CUBE_PRESETS[activePresetIndex].ry,
-      });
+      };
+      applyViewTransform(true);
       setCubies(createSolvedCube());
       setActiveMove(null);
       setTwistAngle(0);
@@ -208,8 +221,9 @@ export const BriefPuzzleCube: React.FC<BriefPuzzleCubeProps> = ({
     }
   }, [activePresetIndex]);
 
-  // Continuous silky Resend-style orbital drift
+  // 60fps direct-DOM orbit loop (zero React state updates!)
   useEffect(() => {
+    applyViewTransform(false);
     if (!isAuto) return;
     let raf = 0;
     let prev = performance.now();
@@ -217,10 +231,9 @@ export const BriefPuzzleCube: React.FC<BriefPuzzleCubeProps> = ({
       const dt = now - prev;
       prev = now;
       if (!dragging.current) {
-        setViewRot((r) => ({
-          rx: -22 + Math.sin(now * 0.00045) * 6,
-          ry: r.ry + dt * 0.016,
-        }));
+        viewRot.current.ry = (viewRot.current.ry + dt * 0.024) % 360;
+        viewRot.current.rx = -22 + Math.sin(now * 0.00055) * 6;
+        applyViewTransform(false);
       }
       raf = requestAnimationFrame(tick);
     };
@@ -228,7 +241,7 @@ export const BriefPuzzleCube: React.FC<BriefPuzzleCubeProps> = ({
     return () => cancelAnimationFrame(raf);
   }, [isAuto]);
 
-  // Resend-style slow weighted autonomous slice twists (twist out -> unwind cleanly back)
+  // Crisp fast autonomous slice twists
   useEffect(() => {
     if (!isAuto || isTwisting) return;
     const delay = window.setTimeout(() => {
@@ -239,17 +252,22 @@ export const BriefPuzzleCube: React.FC<BriefPuzzleCubeProps> = ({
       setActiveMove(move);
       setTwistAngle(0);
 
-      requestAnimationFrame(() => {
+      const raf = requestAnimationFrame(() => {
         setTwistAngle(move.dir * 90);
       });
 
-      window.setTimeout(() => {
+      const done = window.setTimeout(() => {
         setCubies((prev) => applyMove(prev, move));
         setActiveMove(null);
         setTwistAngle(0);
         setIsTwisting(false);
-      }, 660);
-    }, 1050);
+      }, TWIST_MS + 25);
+
+      return () => {
+        cancelAnimationFrame(raf);
+        window.clearTimeout(done);
+      };
+    }, PAUSE_MS);
 
     return () => window.clearTimeout(delay);
   }, [isAuto, isTwisting]);
@@ -257,7 +275,8 @@ export const BriefPuzzleCube: React.FC<BriefPuzzleCubeProps> = ({
   const handleSelectPreset = (idx: number) => {
     setActivePreset(idx);
     setIsAuto(false);
-    setViewRot({ rx: CUBE_PRESETS[idx].rx, ry: CUBE_PRESETS[idx].ry });
+    viewRot.current = { rx: CUBE_PRESETS[idx].rx, ry: CUBE_PRESETS[idx].ry };
+    applyViewTransform(true);
     setCubies(createSolvedCube());
     setActiveMove(null);
     setTwistAngle(0);
@@ -276,10 +295,11 @@ export const BriefPuzzleCube: React.FC<BriefPuzzleCubeProps> = ({
     const dx = e.clientX - lastPtr.current.x;
     const dy = e.clientY - lastPtr.current.y;
     lastPtr.current = { x: e.clientX, y: e.clientY };
-    setViewRot((r) => ({
-      rx: Math.max(-75, Math.min(75, r.rx - dy * 0.45)),
-      ry: r.ry + dx * 0.45,
-    }));
+    viewRot.current = {
+      rx: Math.max(-75, Math.min(75, viewRot.current.rx - dy * 0.5)),
+      ry: viewRot.current.ry + dx * 0.5,
+    };
+    applyViewTransform(false);
   };
 
   const handlePointerUp = () => {
@@ -320,15 +340,11 @@ export const BriefPuzzleCube: React.FC<BriefPuzzleCubeProps> = ({
         return (
           <div
             key={fk}
-            className="absolute inset-0 flex items-center justify-center rounded-[7px] border"
+            className="absolute inset-0 flex items-center justify-center rounded-[5px] border"
             style={{
               transform: faceTransform(fk),
-              backgroundColor: s ? s.bg : '#1b1510',
-              borderColor: s ? s.border : '#2c221b',
-              boxShadow: s
-                ? 'inset 0 1px 2px rgba(255,255,255,0.28), inset 0 -3px 6px rgba(0,0,0,0.34)'
-                : undefined,
-              backfaceVisibility: 'hidden',
+              backgroundColor: s ? s.bg : '#2a2018',
+              borderColor: s ? s.border : '#3f3024',
             }}
           >
             {s && (
@@ -353,6 +369,9 @@ export const BriefPuzzleCube: React.FC<BriefPuzzleCubeProps> = ({
       {/* 3D Stage */}
       <div
         className="perspective-1200 relative flex h-[300px] w-[300px] cursor-grab items-center justify-center active:cursor-grabbing sm:h-[340px] sm:w-[340px]"
+        style={{
+          background: 'radial-gradient(circle, rgba(203,146,42,0.16) 0%, rgba(20,15,11,0) 64%)',
+        }}
         onMouseEnter={() => {
           hovered.current = true;
         }}
@@ -365,23 +384,19 @@ export const BriefPuzzleCube: React.FC<BriefPuzzleCubeProps> = ({
         onPointerCancel={handlePointerUp}
         title="Drag to rotate · Hover to pause twist"
       >
-        <div className="pointer-events-none absolute h-56 w-56 rounded-full bg-[#cb922a]/20 blur-3xl" />
-
         <div
-          className="preserve-3d relative h-full w-full"
-          style={{
-            transform: `rotateX(${viewRot.rx}deg) rotateY(${viewRot.ry}deg)`,
-            transition: isAuto ? 'none' : 'transform 650ms cubic-bezier(0.22, 1, 0.36, 1)',
-          }}
+          ref={cubeRef}
+          className="preserve-3d relative h-full w-full will-change-transform"
+          style={{ transform: 'translateZ(0) rotateX(-22deg) rotateY(-32deg)' }}
         >
           {staticCubies.map(renderCubie)}
 
           {activeMove && (
             <div
-              className="preserve-3d absolute inset-0"
+              className="preserve-3d absolute inset-0 will-change-transform"
               style={{
                 transform: sliceTransform,
-                transition: twistAngle === 0 ? 'none' : 'transform 620ms cubic-bezier(0.65, 0, 0.35, 1)',
+                transition: twistAngle === 0 ? 'none' : `transform ${TWIST_MS}ms cubic-bezier(0.32, 0.72, 0.24, 1)`,
               }}
             >
               {rotatingCubies.map(renderCubie)}
@@ -420,7 +435,7 @@ export const BriefPuzzleCube: React.FC<BriefPuzzleCubeProps> = ({
             </button>
           </div>
           <p className="font-mono text-[11px] text-[#d6cbb6]/65">
-            Drag to orbit · Auto-twists &amp; realigns like a precision Rubik’s cube
+            Drag to orbit · Auto-twists &amp; realigns smoothly
           </p>
         </>
       )}
