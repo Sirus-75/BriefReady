@@ -1,4 +1,4 @@
-﻿import React, { useState } from 'react';
+﻿import React, { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
 
 interface CubeFaceConfig {
@@ -131,7 +131,7 @@ const FACES: CubeFaceConfig[] = [
   },
 ];
 
-const PRESETS = [
+export const CUBE_PRESETS = [
   { label: 'Intake', rx: -18, ry: -26 },
   { label: '3-Tag Engine', rx: -14, ry: 158 },
   { label: 'Blueprint', rx: -14, ry: -108 },
@@ -139,10 +139,28 @@ const PRESETS = [
   { label: 'Security', rx: 72, ry: -18 },
 ];
 
-export const BriefPuzzleCube: React.FC = () => {
-  const [activePreset, setActivePreset] = useState(0);
-  const [isAutoSpin, setIsAutoSpin] = useState(true);
-  const preset = PRESETS[activePreset];
+export interface BriefPuzzleCubeProps {
+  activePresetIndex?: number;
+  autoSpinDefault?: boolean;
+  showControls?: boolean;
+}
+
+export const BriefPuzzleCube: React.FC<BriefPuzzleCubeProps> = ({
+  activePresetIndex,
+  autoSpinDefault = true,
+  showControls = true,
+}) => {
+  const [activePreset, setActivePreset] = useState(activePresetIndex ?? 0);
+  const [isAutoSpin, setIsAutoSpin] = useState(autoSpinDefault);
+
+  useEffect(() => {
+    if (activePresetIndex !== undefined) {
+      setIsAutoSpin(false);
+      setActivePreset(activePresetIndex);
+    }
+  }, [activePresetIndex]);
+
+  const preset = CUBE_PRESETS[activePreset] ?? CUBE_PRESETS[0];
 
   const handleSelect = (idx: number) => {
     setIsAutoSpin(false);
@@ -151,18 +169,17 @@ export const BriefPuzzleCube: React.FC = () => {
 
   const handleCycle = () => {
     setIsAutoSpin(false);
-    setActivePreset((prev) => (prev + 1) % PRESETS.length);
+    setActivePreset((prev) => (prev + 1) % CUBE_PRESETS.length);
   };
 
   return (
-    <div className="flex flex-col items-center gap-6 select-none">
+    <div className="flex flex-col items-center gap-5 select-none">
       {/* 3D Stage */}
       <div
-        className="perspective-1200 relative flex h-[320px] w-[320px] cursor-pointer items-center justify-center sm:h-[360px] sm:w-[360px]"
+        className="perspective-1200 relative flex h-[300px] w-[300px] cursor-pointer items-center justify-center sm:h-[340px] sm:w-[340px]"
         onClick={handleCycle}
         title="Click to twist the Brief Puzzle Cube"
       >
-        {/* Warm ambient pedestal glow */}
         <div className="pointer-events-none absolute h-56 w-56 rounded-full bg-[#cb922a]/20 blur-3xl" />
 
         <motion.div
@@ -216,36 +233,39 @@ export const BriefPuzzleCube: React.FC = () => {
         </motion.div>
       </div>
 
-      {/* Tactile preset buttons */}
-      <div className="flex flex-wrap items-center justify-center gap-2">
-        {PRESETS.map((p, idx) => {
-          const active = !isAutoSpin && activePreset === idx;
-          return (
+      {showControls && (
+        <>
+          <div className="flex flex-wrap items-center justify-center gap-2">
+            {CUBE_PRESETS.map((p, idx) => {
+              const active = !isAutoSpin && activePreset === idx;
+              return (
+                <button
+                  key={p.label}
+                  type="button"
+                  onClick={() => handleSelect(idx)}
+                  className={`wabi-pill border px-2.5 py-1 font-mono text-[10px] font-semibold transition ${
+                    active
+                      ? 'border-[#cb922a] bg-[#362b24] text-[#f3e7d0]'
+                      : 'border-[#804e30]/60 bg-[#d6cbb6]/90 text-[#271c14] hover:bg-[#e2d7c2]'
+                  }`}
+                >
+                  {p.label}
+                </button>
+              );
+            })}
             <button
-              key={p.label}
               type="button"
-              onClick={() => handleSelect(idx)}
-              className={`wabi-pill border px-2.5 py-1 font-mono text-[10px] font-semibold transition ${
-                active
-                  ? 'border-[#cb922a] bg-[#362b24] text-[#f3e7d0]'
-                  : 'border-[#804e30]/60 bg-[#d6cbb6]/90 text-[#271c14] hover:bg-[#e2d7c2]'
-              }`}
+              onClick={() => setIsAutoSpin((v) => !v)}
+              className="wabi-pill border border-[#804e30]/50 bg-[#0b0f17]/70 px-2.5 py-1 font-mono text-[10px] font-medium text-[#cb922a] transition hover:border-[#cb922a]"
             >
-              {p.label}
+              {isAutoSpin ? 'Pause Spin' : 'Auto Spin'}
             </button>
-          );
-        })}
-        <button
-          type="button"
-          onClick={() => setIsAutoSpin((v) => !v)}
-          className="wabi-pill border border-[#804e30]/50 bg-[#0b0f17]/70 px-2.5 py-1 font-mono text-[10px] font-medium text-[#cb922a] transition hover:border-[#cb922a]"
-        >
-          {isAutoSpin ? 'Pause Spin' : 'Auto Spin'}
-        </button>
-      </div>
-      <p className="font-mono text-[11px] text-[#d6cbb6]/65">
-        Click cube or choose a face to inspect the BriefReady pipeline
-      </p>
+          </div>
+          <p className="font-mono text-[11px] text-[#d6cbb6]/65">
+            Click cube or choose a face to inspect the BriefReady pipeline
+          </p>
+        </>
+      )}
     </div>
   );
 };
