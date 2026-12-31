@@ -393,25 +393,12 @@ app.post('/api/projects/:id/invitations', requireAuth, async (req: Request, res:
 
     const reviewUrl = `${APP_BASE_URL}/?review=${encodeURIComponent(inv.review_code)}`;
 
-    let emailResult: { id: string | null; mode: 'resend' | 'preview_only' } = {
+    // Resend email sending is paused for now (freelancer sends via Gmail/mailto + downloaded PDF).
+    // Kept cleanly in server/src/email.ts so it can be re-enabled later.
+    const emailResult: { id: string | null; mode: 'resend' | 'preview_only' } = {
       id: null,
       mode: 'preview_only',
     };
-
-    if (parsed.send_email) {
-      emailResult = await sendClientSummaryEmail({
-        to: parsed.recipient_email,
-        recipientName: parsed.recipient_name,
-        freelancerName: req.user!.name,
-        projectTitle: project.title,
-        reviewUrl,
-        customMessage: parsed.message,
-        brief: latest.content_json,
-        pdfBuffer,
-      });
-      inv.email_sent_id = emailResult.id;
-      inv.email_delivery_mode = emailResult.mode;
-    }
 
     await updateProject(project.id, { status: 'awaiting_client' });
     await addChangeEvent({
