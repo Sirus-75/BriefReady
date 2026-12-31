@@ -5,7 +5,8 @@ import {
   type StructuredBrief,
 } from './schemas.js';
 
-const GEMINI_MODEL = process.env.GEMINI_MODEL?.trim() || 'gemini-2.5-flash';
+const PRIMARY_MODEL = process.env.GEMINI_MODEL?.trim() || 'gemini-2.5-flash';
+const FALLBACK_MODELS = Array.from(new Set([PRIMARY_MODEL, 'gemini-2.5-flash', 'gemini-2.0-flash']));
 
 function extractJsonObject(raw: string): string {
   const fenced = raw.match(/```(?:json)?\s*([\s\S]*?)```/i);
@@ -23,42 +24,200 @@ export class AiConfigurationError extends Error {
   }
 }
 
+export class AiUpstreamError extends Error {
+  statusCode: number;
+  constructor(message: string, statusCode = 502) {
+    super(message);
+    this.name = 'AiUpstreamError';
+    this.statusCode = statusCode;
+  }
+}
+
+async function callGeminiOnce(model: string, apiKey: string, prompt: string): Promise<unknown> {
+  const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(
+    model
+  )}:generateContent?key=${encodeURIComponent(apiKey)}`;
+
+  const generationConfig: Record<string, unknown> = {
+    temperature: 0.2,
+    responseMimeType: 'application/json',
+    maxOutputTokens: 4096,
+  };
+  // Disable thinking tokens on 2.5 Flash for 3-5x faster responses (avoids Vercel timeouts!)
+  if (model.includes('2.5')) {
+    generationConfig.thinkingConfig = { thinkingBudget: 0 };
+  }
+
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 28000);
+  try {
+    const response = await fetch(endpoint, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      signal: controller.signal,
+      body: JSON.stringify({
+        contents: [{ role: 'user', parts: [{ text: prompt }] }],
+        generationConfig,
+      }),
+    });
+
+    if (!response.ok) {
+      const errText = await response.text().catch(() => '');
+      console.error(`[GEMINI] ${model} failed (${response.status}): ${errText.slice(0, 240)}`);
+      if (response.status === 429) {
+        throw new AiUpstreamError('AI rate limit reached. Please wait a moment and try again.', 429);
+      }
+      if (response.status === 401 || response.status === 403) {
+        throw new AiConfigurationError('API key is invalid or unauthorized.');
+      }
+      throw new AiUpstreamError(`AI service error (${response.status}).`, 502);
+    }
+
+    const data = (await response.json()) as {
+      candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
+    };
+    const text = data.candidates?.[0]?.content?.parts?.[0]?.text;
+    if (!text) {
+      throw new AiUpstreamError('AI returned an empty response. Please try again.', 502);
+    }
+    return JSON.parse(extractJsonObject(text));
+  } catch (err) {
+    if (err instanceof Error && err.name === 'AbortError') {
+      throw new AiUpstreamError('Analysis timed out. Please try again with a shorter request.', 504);
+    }
+    throw err;
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
 async function callGeminiJson(prompt: string): Promise<unknown> {
   const apiKey = process.env.GEMINI_API_KEY?.trim();
   if (!apiKey) {
     throw new AiConfigurationError('API is not connected.');
   }
 
-  const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(
-    GEMINI_MODEL
-  )}:generateContent?key=${encodeURIComponent(apiKey)}`;
+  let lastErr: unknown;
+  for (const model of FALLBACK_MODELS) {
+    try {
+      return await callGeminiOnce(model, apiKey, prompt);
+    } catch (err) {
+      lastErr = err;
+      if (err instanceof AiConfigurationError) throw err;
+    }
+  }
+  throw lastErr instanceof Error ? lastErr : new AiUpstreamError('AI analysis failed.', 502);
+}
 
-  const response = await fetch(endpoint, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      contents: [{ role: 'user', parts: [{ text: prompt }] }],
-      generationConfig: {
-        temperature: 0.2,
-        responseMimeType: 'application/json',
-        maxOutputTokens: 8192,
-      },
-    }),
+const VALID_CATEGORIES = new Set(['page', 'feature', 'design', 'content', 'constraint', 'timeline', 'role', 'integration']);
+const VALID_STATUSES = new Set(['Confirmed', 'Unclear', 'Missing']);
+const VALID_SOURCE_TYPES = new Set(['original_request', 'client_answer', 'freelancer_edit', 'ai_suggestion']);
+const VALID_PRIORITIES = new Set(['high', 'medium', 'low']);
+
+function str(val: unknown, fallback = '', max = 1200): string {
+  return typeof val === 'string' && val.trim() ? val.trim().slice(0, max) : fallback;
+}
+
+/** Safely normalize LLM JSON output before validating against StructuredBriefSchema (prevents 500s from minor LLM formatting drift). */
+function normalizeAiBrief(raw: unknown): StructuredBrief {
+  const obj = raw && typeof raw === 'object' ? (raw as Record<string, unknown>) : {};
+
+  const requirements = (Array.isArray(obj.requirements) ? obj.requirements : []).slice(0, 60).map((item, i) => {
+    const r = (item && typeof item === 'object' ? item : {}) as Record<string, unknown>;
+    const cat = typeof r.category === 'string' && VALID_CATEGORIES.has(r.category) ? r.category : 'feature';
+    const status = typeof r.status === 'string' && VALID_STATUSES.has(r.status) ? r.status : 'Unclear';
+    const sourceType =
+      typeof r.source_type === 'string' && VALID_SOURCE_TYPES.has(r.source_type) ? r.source_type : 'original_request';
+    const conf = typeof r.confidence === 'number' && Number.isFinite(r.confidence) ? Math.min(1, Math.max(0, r.confidence)) : 0.8;
+    return {
+      id: str(r.id, `req-${i + 1}`, 64),
+      title: str(r.title, `Requirement ${i + 1}`, 200),
+      description: str(r.description, 'Needs clarification.', 1200),
+      category: cat,
+      status,
+      source_quote: status === 'Missing' ? null : typeof r.source_quote === 'string' && r.source_quote.trim() ? r.source_quote.trim().slice(0, 600) : null,
+      source_type: sourceType,
+      page_or_module: typeof r.page_or_module === 'string' && r.page_or_module.trim() ? r.page_or_module.trim().slice(0, 120) : null,
+      confidence: conf,
+      unresolved_question:
+        typeof r.unresolved_question === 'string' && r.unresolved_question.trim() ? r.unresolved_question.trim().slice(0, 500) : null,
+    };
   });
 
-  if (!response.ok) {
-    const errText = await response.text().catch(() => '');
-    throw new Error(`Gemini API error (${response.status}): ${errText.slice(0, 260)}`);
-  }
+  const questions = (Array.isArray(obj.questions) ? obj.questions : []).slice(0, 30).map((item, i) => {
+    const q = (item && typeof item === 'object' ? item : {}) as Record<string, unknown>;
+    const priority = typeof q.priority === 'string' && VALID_PRIORITIES.has(q.priority) ? q.priority : 'medium';
+    const text = str(q.text, 'Please clarify this requirement.', 500);
+    return {
+      id: str(q.id, `q-${i + 1}`, 64),
+      text: text.length >= 5 ? text : `${text} (details?)`,
+      why_it_matters: str(q.why_it_matters, 'Impacts scope and delivery effort.', 400),
+      priority,
+      related_requirement_id:
+        typeof q.related_requirement_id === 'string' && q.related_requirement_id.trim()
+          ? q.related_requirement_id.trim().slice(0, 64)
+          : null,
+      selected_for_client: typeof q.selected_for_client === 'boolean' ? q.selected_for_client : true,
+      answer_status: 'open' as const,
+    };
+  });
 
-  const data = (await response.json()) as {
-    candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
-  };
-  const text = data.candidates?.[0]?.content?.parts?.[0]?.text;
-  if (!text) {
-    throw new Error('Gemini returned empty output.');
-  }
-  return JSON.parse(extractJsonObject(text));
+  const blueprint_pages = (Array.isArray(obj.blueprint_pages) ? obj.blueprint_pages : []).slice(0, 25).map((item, i) => {
+    const p = (item && typeof item === 'object' ? item : {}) as Record<string, unknown>;
+    const status = p.status === 'Confirmed' || p.status === 'Proposed' ? p.status : 'Proposed';
+    const toList = (v: unknown, max: number, len: number) =>
+      Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string' && Boolean(x.trim())).map((s) => s.trim().slice(0, len)).slice(0, max) : [];
+    return {
+      name: str(p.name, `Page ${i + 1}`, 100),
+      purpose: str(p.purpose, 'Purpose to be confirmed.', 400),
+      status,
+      sections: toList(p.sections, 20, 140),
+      interactions: toList(p.interactions, 15, 200),
+      content_needed: toList(p.content_needed, 15, 200),
+      open_decisions: toList(p.open_decisions, 15, 250),
+    };
+  });
+
+  const contradictions = (Array.isArray(obj.contradictions) ? obj.contradictions : []).slice(0, 15).map((item, i) => {
+    const c = (item && typeof item === 'object' ? item : {}) as Record<string, unknown>;
+    return {
+      id: str(c.id, `conf-${i + 1}`, 64),
+      title: str(c.title, `Conflict ${i + 1}`, 200),
+      statement_a: str(c.statement_a, 'Statement A not specified.', 500),
+      statement_b: str(c.statement_b, 'Statement B not specified.', 500),
+      resolution_question: str(c.resolution_question, 'Which direction should we follow?', 400),
+      resolved: false,
+    };
+  });
+
+  const deliverables = (Array.isArray(obj.deliverables) ? obj.deliverables : []).slice(0, 40).map((item, i) => {
+    const d = (item && typeof item === 'object' ? item : {}) as Record<string, unknown>;
+    const status =
+      d.status === 'Confirmed' || d.status === 'To be confirmed' || d.status === 'Suggested'
+        ? d.status
+        : 'To be confirmed';
+    return {
+      id: str(d.id, `del-${i + 1}`, 64),
+      label: str(d.label, `Deliverable ${i + 1}`, 240),
+      status,
+      done: Boolean(d.done),
+    };
+  });
+
+  return StructuredBriefSchema.parse({
+    overview: str(obj.overview, 'Evidence-backed brief generated from the client request.', 2500),
+    project_type: str(obj.project_type, 'Website Project', 120),
+    requirements,
+    questions,
+    blueprint_pages,
+    contradictions,
+    deliverables,
+    assumptions_warning: str(
+      obj.assumptions_warning,
+      'Only items marked Confirmed are backed by explicit client text. Suggested items require human approval.',
+      600
+    ),
+  });
 }
 
 function buildAnalysisPrompt(originalRequest: string, contextNotes?: string): string {
@@ -160,7 +319,7 @@ export async function analyzeClientRequest(
   contextNotes?: string
 ): Promise<{ brief: StructuredBrief; mode: 'gemini' }> {
   const rawJson = await callGeminiJson(buildAnalysisPrompt(originalRequest, contextNotes));
-  const parsed = StructuredBriefSchema.parse(rawJson);
+  const parsed = normalizeAiBrief(rawJson);
   return { brief: parsed, mode: 'gemini' };
 }
 

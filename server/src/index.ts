@@ -7,7 +7,7 @@ import helmet from 'helmet';
 import { ZodError } from 'zod';
 import { createSessionToken, requireAuth } from './auth.js';
 import { generateBriefPdfBuffer, sendClientSummaryEmail } from './email.js';
-import { AiConfigurationError, analyzeClientRequest, applyClientFeedbackToBrief } from './gemini.js';
+import { AiConfigurationError, AiUpstreamError, analyzeClientRequest, applyClientFeedbackToBrief } from './gemini.js';
 import {
   CreateInvitationRequestSchema,
   CreateProjectRequestSchema,
@@ -599,6 +599,10 @@ app.use((err: unknown, _req: Request, res: Response, _next: NextFunction) => {
   }
   if (err instanceof AiConfigurationError || err instanceof DatabaseConfigurationError) {
     res.status(503).json({ error: err.message });
+    return;
+  }
+  if (err instanceof AiUpstreamError) {
+    res.status(err.statusCode).json({ error: err.message });
     return;
   }
   if (err instanceof Error && err.message.includes('CORS')) {
