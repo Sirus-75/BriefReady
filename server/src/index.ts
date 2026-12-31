@@ -391,7 +391,19 @@ app.post('/api/projects/:id/invitations', requireAuth, async (req: Request, res:
       status: 'sent',
     });
 
-    const reviewUrl = `${APP_BASE_URL}/?review=${encodeURIComponent(inv.review_code)}`;
+    const reqOrigin = req.headers.origin?.toString().trim();
+    const fwdHost = (req.headers['x-forwarded-host'] || req.headers.host || '').toString().split(',')[0].trim();
+    const fwdProto = (req.headers['x-forwarded-proto'] || 'https').toString().split(',')[0].trim();
+    const resolvedBaseUrl = (
+      process.env.APP_BASE_URL?.trim() ||
+      reqOrigin ||
+      (fwdHost && !fwdHost.startsWith('localhost') && !fwdHost.startsWith('127.0.0.1') ? `${fwdProto}://${fwdHost}` : '') ||
+      (process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : '') ||
+      (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : '') ||
+      APP_BASE_URL
+    ).replace(/\/$/, '');
+
+    const reviewUrl = `${resolvedBaseUrl}/?review=${encodeURIComponent(inv.review_code)}`;
 
     // Resend email sending is paused for now (freelancer sends via Gmail/mailto + downloaded PDF).
     // Kept cleanly in server/src/email.ts so it can be re-enabled later.
