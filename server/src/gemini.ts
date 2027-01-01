@@ -527,6 +527,7 @@ export function applyClientFeedbackToBrief(params: {
       description: text.slice(0, 1000),
       category: 'feature',
       status: 'Unclear',
+      importance: 'required',
       source_quote: text.slice(0, 400),
       source_type: params.source === 'client_portal' ? 'client_answer' : 'freelancer_edit',
       page_or_module: 'Scope Addition',
