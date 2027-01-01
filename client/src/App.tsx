@@ -21,6 +21,8 @@ export default function App() {
   const [booting, setBooting] = useState(() => !reviewCode && Boolean(getStoredToken()));
   const [authLoading, setAuthLoading] = useState(false);
   const [enteringStudio, setEnteringStudio] = useState(false);
+  const [showLandingView, setShowLandingView] = useState(false);
+  const [returningToLanding, setReturningToLanding] = useState(false);
   const [authError, setAuthError] = useState<string | null>(null);
   const [projects, setProjects] = useState<ProjectRecord[]>([]);
   const [activeBundle, setActiveBundle] = useState<BriefBundle | null>(null);
@@ -69,15 +71,17 @@ export default function App() {
     setAuthLoading(true);
     setAuthError(null);
     try {
-      const { user: u } = await api.guestLogin(displayName);
+      // If already signed in and returning from Landing Page, preserve existing session & projects!
+      const u = user ?? (await api.guestLogin(displayName)).user;
       // Play cinematic portal transition into the live dynamic Studio environment
       setEnteringStudio(true);
       const list = await loadProjects();
-      if (list.length > 0) {
+      if (list.length > 0 && !activeBundle) {
         await selectProject(list[0].id);
       }
       await new Promise((r) => window.setTimeout(r, 1380));
       setUser(u);
+      setShowLandingView(false);
     } catch (err) {
       setEnteringStudio(false);
       setAuthError(err instanceof Error ? err.message : 'Unable to start guest session.');
@@ -87,9 +91,18 @@ export default function App() {
     }
   };
 
+  const handleReturnToLanding = () => {
+    setReturningToLanding(true);
+    window.setTimeout(() => {
+      setShowLandingView(true);
+      setReturningToLanding(false);
+    }, 520);
+  };
+
   const handleLogout = () => {
     setStoredToken(null);
     setUser(null);
+    setShowLandingView(false);
     setProjects([]);
     setActiveBundle(null);
   };
@@ -136,7 +149,7 @@ export default function App() {
     );
   }
 
-  if (!user) {
+  if (!user || showLandingView) {
     if (!letterOpened) {
       return (
         <EnvelopeIntro
@@ -255,11 +268,32 @@ export default function App() {
       <motion.div
         key="workspace-stage"
         initial={{ opacity: 0, scale: 0.985 }}
-        animate={{ opacity: 1, scale: 1 }}
+        animate={{ opacity: returningToLanding ? 0 : 1, scale: returningToLanding ? 0.97 : 1 }}
         exit={{ opacity: 0 }}
-        transition={{ duration: 0.65, ease: [0.22, 1, 0.36, 1] }}
+        transition={{ duration: 0.52, ease: [0.22, 1, 0.36, 1] }}
         className="relative"
       >
+        {/* Warm mist transition when returning to the Landing Page */}
+        <AnimatePresence>
+          {returningToLanding && (
+            <motion.div
+              key="return-curtain"
+              initial={{ opacity: 0, y: '100%' }}
+              animate={{ opacity: 0.96, y: '0%' }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
+              className="pointer-events-none fixed inset-0 z-[100] flex items-center justify-center"
+              style={{
+                background: 'linear-gradient(180deg, rgba(20,15,11,0.96) 0%, #a99478 65%, #e8dfd0 100%)',
+              }}
+              aria-hidden="true"
+            >
+              <span className="font-mono text-xs uppercase tracking-[0.3em] text-[#fff3d6]">
+                Returning to Showcase...
+              </span>
+            </motion.div>
+          )}
+        </AnimatePresence>
         {/* Seasonal Mist Curtain sweeping gently upward to reveal the tree & studio */}
         <motion.div
           aria-hidden="true"
@@ -281,6 +315,7 @@ export default function App() {
           }}
           onSelectProject={selectProject}
           onBundleChange={setActiveBundle}
+          onReturnToLanding={handleReturnToLanding}
           onLogout={handleLogout}
         />
       </motion.div>

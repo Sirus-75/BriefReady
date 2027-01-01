@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
   AlertTriangle,
+  ArrowLeft,
   Check,
   CheckCircle2,
   ClipboardCheck,
@@ -37,6 +38,7 @@ import { InfiniteLoopFooter } from './InfiniteLoopFooter';
 import { SeasonalBackdrop } from './SeasonalBackdrop';
 import { FrogMascot, type FrogMascotState } from './ui/ai-agent-mascot';
 import { GlassRevealInfiniteLoop } from './ui/liquid-glass-logo-reveal';
+import { ShinyButton } from './ui/shiny-button';
 
 interface WorkspaceViewProps {
   user: AuthUser;
@@ -45,6 +47,7 @@ interface WorkspaceViewProps {
   onRefreshProjects: () => Promise<void>;
   onSelectProject: (projectId: string) => Promise<void>;
   onBundleChange: (bundle: BriefBundle) => void;
+  onReturnToLanding: () => void;
   onLogout: () => void;
 }
 
@@ -63,6 +66,7 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
   onRefreshProjects,
   onSelectProject,
   onBundleChange,
+  onReturnToLanding,
   onLogout,
 }) => {
   const [tab, setTab] = useState<TabKey>('requirements');
@@ -603,18 +607,37 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            onClick={() => setShowIntake(true)}
-            className="neo-ink-btn wabi-pill inline-flex items-center gap-1.5 border border-[#804e30] bg-[#362b24] px-3 py-1.5 text-xs font-bold text-[#f3e7d0]"
+          <ShinyButton
+            onClick={onReturnToLanding}
+            fillColor="#140f0b"
+            labelColor="#f3e7d0"
+            accentColor="#38bdf8"
+            accentSoftColor="#34d399"
+            cornerRadius={8}
+            className="px-3 py-1.5 text-xs font-bold"
+            label="Return"
+            title="Return to landing page (keeps your saved session)"
           >
-            <Plus className="h-3.5 w-3.5 text-[#cb922a]" />
-            New Brief
-          </button>
+            <ArrowLeft className="h-3.5 w-3.5 text-[#38bdf8]" />
+            <span>Return</span>
+          </ShinyButton>
+          <ShinyButton
+            onClick={() => setShowIntake(true)}
+            fillColor="#362b24"
+            labelColor="#f3e7d0"
+            accentColor="#cb922a"
+            accentSoftColor="#a78bfa"
+            cornerRadius={8}
+            className="px-3 py-1.5 text-xs font-bold"
+            label="New Brief"
+          >
+            <Plus className="h-3.5 w-3.5 text-[#e9c982]" />
+            <span>New Brief</span>
+          </ShinyButton>
           <button
             type="button"
             onClick={onLogout}
-            className="wabi-pill inline-flex items-center gap-1 border border-[#804e30]/70 bg-[#d6cbb6] px-2.5 py-1.5 text-xs font-semibold text-[#271c14] hover:bg-[#e2d7c2]"
+            className="wabi-pill inline-flex items-center gap-1 bg-[#d6cbb6] px-2.5 py-1.5 text-xs font-semibold text-[#271c14] hover:bg-[#e2d7c2]"
             title="Sign out"
           >
             <LogOut className="h-3.5 w-3.5" />
