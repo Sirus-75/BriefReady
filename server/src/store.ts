@@ -176,6 +176,14 @@ export async function getProjectById(projectId: string): Promise<ProjectRecord |
   return null;
 }
 
+export async function deleteProjectById(projectId: string): Promise<void> {
+  const db = requireSupabase();
+  mem.projects.delete(projectId);
+  mem.versions.delete(projectId);
+  mem.events.delete(projectId);
+  await db.from('projects').delete().eq('id', projectId);
+}
+
 export async function updateProject(
   projectId: string,
   patch: Partial<Pick<ProjectRecord, 'title' | 'status' | 'current_version' | 'ai_mode'>>

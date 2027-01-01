@@ -70,6 +70,12 @@ export const api = {
     });
   },
 
+  async deleteProject(projectId: string): Promise<{ ok: boolean; deleted_id: string }> {
+    return apiFetch(`/api/projects/${projectId}`, {
+      method: 'DELETE',
+    });
+  },
+
   async analyzeProject(projectId: string): Promise<{ project: ProjectRecord; brief: StructuredBrief }> {
     return apiFetch<{ project: ProjectRecord; brief: StructuredBrief }>(`/api/projects/${projectId}/analyze`, {
       method: 'POST',

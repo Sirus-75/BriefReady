@@ -15,13 +15,24 @@ import {
   LogOut,
   Mail,
   MessageSquarePlus,
+  Pencil,
   Plus,
   ShieldCheck,
   Sparkles,
+  Trash2,
   UserCheck,
+  X,
 } from 'lucide-react';
 import { api } from '../lib/api';
-import type { AuthUser, BriefBundle, ProjectRecord, RequirementStatus } from '../lib/types';
+import type {
+  AuthUser,
+  BriefBundle,
+  ProjectRecord,
+  RequirementCategory,
+  RequirementImportance,
+  RequirementItem,
+  RequirementStatus,
+} from '../lib/types';
 import { SeasonalBackdrop } from './SeasonalBackdrop';
 import { FrogMascot, type FrogMascotState } from './ui/ai-agent-mascot';
 import { GlassRevealInfiniteLoop } from './ui/liquid-glass-logo-reveal';
@@ -76,6 +87,23 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
   const [manualNote, setManualNote] = useState('Phone call / in-person meeting');
   const [manualExtra, setManualExtra] = useState('');
 
+  // Inline requirement editor state
+  const [editingReqId, setEditingReqId] = useState<string | null>(null);
+  const [showAddReq, setShowAddReq] = useState(false);
+  const [reqDraft, setReqDraft] = useState<{
+    title: string;
+    description: string;
+    category: RequirementCategory;
+    status: RequirementStatus;
+    importance: RequirementImportance;
+  }>({
+    title: '',
+    description: '',
+    category: 'feature',
+    status: 'Confirmed',
+    importance: 'required',
+  });
+
   const brief = activeBundle?.brief ?? null;
   const project = activeBundle?.project ?? null;
 
@@ -92,6 +120,129 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
   const showNotice = (type: 'ok' | 'err', text: string) => {
     setNotice({ type, text });
     setTimeout(() => setNotice(null), 5000);
+  };
+
+  const handleDeleteProject = async (target: ProjectRecord, e: React.MouseEvent) => {
+    e.stopPropagation();
+    if (!window.confirm(`Delete "${target.title}"? This removes it permanently.`)) return;
+    setBusy(true);
+    try {
+      await api.deleteProject(target.id);
+      await onRefreshProjects();
+      if (project?.id === target.id) {
+        setShowIntake(true);
+        setTitle('');
+        setRawRequest('');
+        setContextNotes('');
+      }
+      showNotice('ok', `Deleted "${target.title}".`);
+    } catch (err) {
+      showNotice('err', err instanceof Error ? err.message : 'Failed to delete project.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleSaveRequirementEdit = async (reqId: string) => {
+    if (!project || !brief || !reqDraft.title.trim()) return;
+    setBusy(true);
+    try {
+      const nextReqs = brief.requirements.map((r) =>
+        r.id === reqId
+          ? {
+              ...r,
+              title: reqDraft.title.trim(),
+              description: reqDraft.description.trim() || r.description,
+              category: reqDraft.category,
+              status: reqDraft.status,
+              importance: reqDraft.importance,
+              source_type: 'freelancer_edit' as const,
+            }
+          : r
+      );
+      await api.patchBrief(project.id, { requirements: nextReqs });
+      const refreshed = await api.getBrief(project.id);
+      onBundleChange(refreshed);
+      setEditingReqId(null);
+      showNotice('ok', 'Requirement updated.');
+    } catch (err) {
+      showNotice('err', err instanceof Error ? err.message : 'Failed to update requirement.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleAddRequirement = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!project || !brief || !reqDraft.title.trim()) return;
+    setBusy(true);
+    try {
+      const newReq: RequirementItem = {
+        id: `req-m-${Date.now().toString(36)}`,
+        title: reqDraft.title.trim(),
+        description: reqDraft.description.trim() || 'Added manually by freelancer.',
+        category: reqDraft.category,
+        status: reqDraft.status,
+        importance: reqDraft.importance,
+        source_quote: null,
+        source_type: 'freelancer_edit',
+        page_or_module: 'Global',
+        confidence: 1,
+        unresolved_question: null,
+      };
+      await api.patchBrief(project.id, { requirements: [newReq, ...brief.requirements] });
+      const refreshed = await api.getBrief(project.id);
+      onBundleChange(refreshed);
+      setShowAddReq(false);
+      setReqDraft({ title: '', description: '', category: 'feature', status: 'Confirmed', importance: 'required' });
+      showNotice('ok', 'Requirement added to brief.');
+    } catch (err) {
+      showNotice('err', err instanceof Error ? err.message : 'Failed to add requirement.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleDeleteRequirement = async (reqId: string) => {
+    if (!project || !brief) return;
+    setBusy(true);
+    try {
+      const nextReqs = brief.requirements.filter((r) => r.id !== reqId);
+      await api.patchBrief(project.id, { requirements: nextReqs });
+      const refreshed = await api.getBrief(project.id);
+      onBundleChange(refreshed);
+      showNotice('ok', 'Requirement removed.');
+    } catch (err) {
+      showNotice('err', err instanceof Error ? err.message : 'Failed to delete requirement.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleScopeAdditionDecision = async (reqId: string, action: 'accept' | 'dismiss') => {
+    if (!project || !brief) return;
+    setBusy(true);
+    try {
+      const nextReqs =
+        action === 'accept'
+          ? brief.requirements.map((r) =>
+              r.id === reqId
+                ? { ...r, status: 'Confirmed' as const, importance: 'required' as const, unresolved_question: null }
+                : r
+            )
+          : brief.requirements.filter((r) => r.id !== reqId);
+      await api.patchBrief(project.id, { requirements: nextReqs });
+      const refreshed = await api.getBrief(project.id);
+      onBundleChange(refreshed);
+      showNotice(
+        'ok',
+        action === 'accept' ? 'Scope addition accepted into Confirmed brief.' : 'Scope addition dismissed.'
+      );
+    } catch (err) {
+      showNotice('err', err instanceof Error ? err.message : 'Failed to update scope addition.');
+    } finally {
+      setBusy(false);
+    }
   };
 
   const handleAnalyzeExistingDraft = async (existingProject: ProjectRecord) => {
@@ -477,9 +628,8 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
               {projects.map((p) => {
                 const active = p.id === project?.id && !showIntake;
                 return (
-                  <button
+                  <div
                     key={p.id}
-                    type="button"
                     onClick={() => {
                       setShowIntake(false);
                       setTitle(p.title);
@@ -487,18 +637,29 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
                       setContextNotes(p.context_notes ?? '');
                       void onSelectProject(p.id);
                     }}
-                    className={`wabi-card w-full border p-3 text-left transition ${
+                    className={`wabi-card group flex w-full cursor-pointer items-center justify-between gap-2 border p-3 text-left transition ${
                       active
                         ? 'border-[#cb922a] bg-[#362b24] text-[#f3e7d0]'
                         : 'border-[#804e30]/45 bg-[#151a24] text-[#d6cbb6] hover:border-[#804e30]'
                     }`}
                   >
-                    <div className="truncate text-sm font-bold">{p.title}</div>
-                    <div className="mt-1 flex items-center justify-between font-mono text-[10px] opacity-80">
-                      <span className="uppercase">{p.status.replace('_', ' ')}</span>
-                      <span>v{p.current_version}</span>
+                    <div className="min-w-0 flex-1">
+                      <div className="truncate text-sm font-bold">{p.title}</div>
+                      <div className="mt-1 flex items-center justify-between font-mono text-[10px] opacity-80">
+                        <span className="uppercase">{p.status.replace('_', ' ')}</span>
+                        <span>v{p.current_version}</span>
+                      </div>
                     </div>
-                  </button>
+                    <button
+                      type="button"
+                      onClick={(e) => void handleDeleteProject(p, e)}
+                      className="shrink-0 rounded p-1.5 text-[#a99478] opacity-70 transition hover:bg-[#7f231c] hover:text-white hover:opacity-100"
+                      title="Delete project"
+                      aria-label={`Delete ${p.title}`}
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
                 );
               })}
             </div>
@@ -695,48 +856,230 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
               {tab === 'requirements' && (
                 <div className="space-y-4">
                   <div className="wabi-card border border-[#804e30]/50 bg-[#d6cbb6] p-4 text-[#271c14]">
-                    <div className="mb-1 font-mono text-[10px] font-bold uppercase tracking-wider text-[#804e30]">
-                      Original Client Request (Unchanged Source Truth)
+                    <div className="mb-1 flex flex-wrap items-center justify-between gap-2">
+                      <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-[#804e30]">
+                        Original Client Request (Unchanged Source Truth)
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setReqDraft({
+                            title: '',
+                            description: '',
+                            category: 'feature',
+                            status: 'Confirmed',
+                            importance: 'required',
+                          });
+                          setShowAddReq((v) => !v);
+                        }}
+                        className="wabi-pill inline-flex items-center gap-1 border border-[#804e30] bg-[#362b24] px-2.5 py-1 font-mono text-[10px] font-bold text-[#f3e7d0]"
+                      >
+                        <Plus className="h-3 w-3 text-[#cb922a]" />
+                        Add Requirement
+                      </button>
                     </div>
                     <p className="whitespace-pre-wrap text-sm leading-relaxed">{project.original_request}</p>
                   </div>
 
-                  <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
-                    {brief.requirements.map((r) => (
-                      <div key={r.id} className="wabi-card border border-[#804e30]/50 bg-[#151a24] p-4">
-                        <div className="flex items-start justify-between gap-2">
-                          <h3 className="font-bold text-[#f3e7d0]">{r.title}</h3>
-                          <span className={`wabi-pill shrink-0 border px-2 py-0.5 font-mono text-[10px] font-bold ${STATUS_BADGE[r.status]}`}>
-                            {r.status}
-                          </span>
-                        </div>
-                        <p className="mt-1.5 text-xs leading-relaxed text-[#d6cbb6]/85">{r.description}</p>
-                        {r.source_quote && (
-                          <blockquote className="mt-2.5 border-l-2 border-[#cb922a] pl-2.5 font-mono text-[11px] italic text-[#cb922a]">
-                            “{r.source_quote}”
-                          </blockquote>
-                        )}
-                        <div className="mt-2 flex flex-wrap items-center justify-between gap-2 font-mono text-[10px] text-[#a99478]">
-                          <span>{r.category}</span>
-                          <div className="flex items-center gap-2">
-                            {r.status !== 'Confirmed' && r.importance && (
-                              <span
-                                className={`rounded px-1.5 py-0.5 text-[9px] font-bold uppercase ${
-                                  r.importance === 'required'
-                                    ? 'bg-[#804e30]/35 text-[#f9ebd2]'
-                                    : r.importance === 'optional'
-                                      ? 'bg-[#2c3442] text-[#c7d2e0]'
-                                      : 'bg-[#242424] text-[#9e9e9e]'
-                                }`}
-                              >
-                                {r.importance === 'not_applicable' ? 'N/A' : r.importance}
-                              </span>
-                            )}
-                            <span>source: {r.source_type.replace('_', ' ')}</span>
-                          </div>
-                        </div>
+                  {/* Add Requirement inline form */}
+                  {showAddReq && (
+                    <form
+                      onSubmit={(e) => void handleAddRequirement(e)}
+                      className="wabi-card space-y-2.5 border-2 border-[#cb922a]/70 bg-[#efe6d5] p-4 text-[#271c14]"
+                    >
+                      <div className="flex items-center justify-between">
+                        <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-[#804e30]">
+                          New Requirement
+                        </span>
+                        <button type="button" onClick={() => setShowAddReq(false)}>
+                          <X className="h-4 w-4 text-[#5e4e41]" />
+                        </button>
                       </div>
-                    ))}
+                      <input
+                        type="text"
+                        required
+                        value={reqDraft.title}
+                        onChange={(e) => setReqDraft((d) => ({ ...d, title: e.target.value }))}
+                        placeholder="Requirement title"
+                        className="w-full rounded border border-[#804e30]/50 bg-white px-3 py-1.5 text-sm focus:outline-none"
+                      />
+                      <textarea
+                        rows={2}
+                        value={reqDraft.description}
+                        onChange={(e) => setReqDraft((d) => ({ ...d, description: e.target.value }))}
+                        placeholder="Details or acceptance criteria..."
+                        className="w-full rounded border border-[#804e30]/50 bg-white px-3 py-1.5 text-xs focus:outline-none"
+                      />
+                      <div className="flex flex-wrap gap-2">
+                        <select
+                          value={reqDraft.status}
+                          onChange={(e) => setReqDraft((d) => ({ ...d, status: e.target.value as RequirementStatus }))}
+                          className="rounded border border-[#804e30]/50 bg-white px-2.5 py-1 text-xs font-semibold"
+                        >
+                          <option value="Confirmed">Confirmed</option>
+                          <option value="Unclear">Unclear</option>
+                          <option value="Missing">Missing</option>
+                        </select>
+                        <select
+                          value={reqDraft.importance}
+                          onChange={(e) =>
+                            setReqDraft((d) => ({ ...d, importance: e.target.value as RequirementImportance }))
+                          }
+                          className="rounded border border-[#804e30]/50 bg-white px-2.5 py-1 text-xs font-semibold"
+                        >
+                          <option value="required">Required</option>
+                          <option value="optional">Optional</option>
+                          <option value="not_applicable">N/A</option>
+                        </select>
+                        <select
+                          value={reqDraft.category}
+                          onChange={(e) =>
+                            setReqDraft((d) => ({ ...d, category: e.target.value as RequirementCategory }))
+                          }
+                          className="rounded border border-[#804e30]/50 bg-white px-2.5 py-1 text-xs font-semibold"
+                        >
+                          {(['page', 'feature', 'design', 'content', 'constraint', 'timeline', 'role', 'integration'] as const).map(
+                            (c) => (
+                              <option key={c} value={c}>
+                                {c}
+                              </option>
+                            )
+                          )}
+                        </select>
+                        <button
+                          type="submit"
+                          disabled={busy}
+                          className="ml-auto rounded bg-[#362b24] px-4 py-1 text-xs font-bold text-[#f3e7d0]"
+                        >
+                          Save
+                        </button>
+                      </div>
+                    </form>
+                  )}
+
+                  <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+                    {brief.requirements.map((r) => {
+                      const isEditing = editingReqId === r.id;
+                      return (
+                        <div key={r.id} className="wabi-card border border-[#804e30]/50 bg-[#151a24] p-4">
+                          {isEditing ? (
+                            <div className="space-y-2 text-[#271c14]">
+                              <input
+                                type="text"
+                                value={reqDraft.title}
+                                onChange={(e) => setReqDraft((d) => ({ ...d, title: e.target.value }))}
+                                className="w-full rounded border border-[#804e30]/60 bg-[#f3e7d0] px-2.5 py-1 text-sm font-bold focus:outline-none"
+                              />
+                              <textarea
+                                rows={2}
+                                value={reqDraft.description}
+                                onChange={(e) => setReqDraft((d) => ({ ...d, description: e.target.value }))}
+                                className="w-full rounded border border-[#804e30]/60 bg-[#f3e7d0] px-2.5 py-1 text-xs focus:outline-none"
+                              />
+                              <div className="flex flex-wrap gap-1.5">
+                                <select
+                                  value={reqDraft.status}
+                                  onChange={(e) =>
+                                    setReqDraft((d) => ({ ...d, status: e.target.value as RequirementStatus }))
+                                  }
+                                  className="rounded bg-[#f3e7d0] px-2 py-1 text-[11px] font-semibold"
+                                >
+                                  <option value="Confirmed">Confirmed</option>
+                                  <option value="Unclear">Unclear</option>
+                                  <option value="Missing">Missing</option>
+                                </select>
+                                <select
+                                  value={reqDraft.importance}
+                                  onChange={(e) =>
+                                    setReqDraft((d) => ({ ...d, importance: e.target.value as RequirementImportance }))
+                                  }
+                                  className="rounded bg-[#f3e7d0] px-2 py-1 text-[11px] font-semibold"
+                                >
+                                  <option value="required">Required</option>
+                                  <option value="optional">Optional</option>
+                                  <option value="not_applicable">N/A</option>
+                                </select>
+                                <button
+                                  type="button"
+                                  disabled={busy}
+                                  onClick={() => void handleSaveRequirementEdit(r.id)}
+                                  className="ml-auto rounded bg-[#1f5132] px-3 py-1 text-[11px] font-bold text-white"
+                                >
+                                  Save
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => setEditingReqId(null)}
+                                  className="rounded bg-[#362b24] px-2.5 py-1 text-[11px] font-bold text-[#f3e7d0]"
+                                >
+                                  Cancel
+                                </button>
+                              </div>
+                            </div>
+                          ) : (
+                            <>
+                              <div className="flex items-start justify-between gap-2">
+                                <h3 className="font-bold text-[#f3e7d0]">{r.title}</h3>
+                                <span
+                                  className={`wabi-pill shrink-0 border px-2 py-0.5 font-mono text-[10px] font-bold ${STATUS_BADGE[r.status]}`}
+                                >
+                                  {r.status}
+                                </span>
+                              </div>
+                              <p className="mt-1.5 text-xs leading-relaxed text-[#d6cbb6]/85">{r.description}</p>
+                              {r.source_quote && (
+                                <blockquote className="mt-2.5 border-l-2 border-[#cb922a] pl-2.5 font-mono text-[11px] italic text-[#cb922a]">
+                                  “{r.source_quote}”
+                                </blockquote>
+                              )}
+                              <div className="mt-2 flex flex-wrap items-center justify-between gap-2 font-mono text-[10px] text-[#a99478]">
+                                <span>{r.category}</span>
+                                <div className="flex items-center gap-1.5">
+                                  {r.status !== 'Confirmed' && r.importance && (
+                                    <span
+                                      className={`rounded px-1.5 py-0.5 text-[9px] font-bold uppercase ${
+                                        r.importance === 'required'
+                                          ? 'bg-[#804e30]/35 text-[#f9ebd2]'
+                                          : r.importance === 'optional'
+                                            ? 'bg-[#2c3442] text-[#c7d2e0]'
+                                            : 'bg-[#242424] text-[#9e9e9e]'
+                                      }`}
+                                    >
+                                      {r.importance === 'not_applicable' ? 'N/A' : r.importance}
+                                    </span>
+                                  )}
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      setReqDraft({
+                                        title: r.title,
+                                        description: r.description,
+                                        category: r.category,
+                                        status: r.status,
+                                        importance: r.importance ?? 'required',
+                                      });
+                                      setEditingReqId(r.id);
+                                    }}
+                                    className="rounded p-1 text-[#d6cbb6]/75 hover:bg-[#362b24] hover:text-[#cb922a]"
+                                    title="Edit requirement"
+                                  >
+                                    <Pencil className="h-3 w-3" />
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => void handleDeleteRequirement(r.id)}
+                                    className="rounded p-1 text-[#d6cbb6]/75 hover:bg-[#7f231c] hover:text-white"
+                                    title="Delete requirement"
+                                  >
+                                    <Trash2 className="h-3 w-3" />
+                                  </button>
+                                </div>
+                              </div>
+                            </>
+                          )}
+                        </div>
+                      );
+                    })}
                   </div>
                 </div>
               )}
@@ -1123,6 +1466,50 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
               {/* TAB 5: Scope Radar & History */}
               {tab === 'history' && activeBundle && (
                 <div className="space-y-4">
+                  {/* Pending Client Scope Additions (1-click Accept / Dismiss) */}
+                  {brief.requirements.filter(
+                    (r) => r.page_or_module === 'Scope Addition' && r.status !== 'Confirmed'
+                  ).length > 0 && (
+                    <div className="wabi-card border-2 border-[#cb922a] bg-[#2a2016] p-5">
+                      <h3 className="mb-3 font-mono text-xs font-bold uppercase tracking-wider text-[#cb922a]">
+                        Pending Scope Additions (Needs Sign-Off)
+                      </h3>
+                      <div className="space-y-2.5">
+                        {brief.requirements
+                          .filter((r) => r.page_or_module === 'Scope Addition' && r.status !== 'Confirmed')
+                          .map((r) => (
+                            <div
+                              key={r.id}
+                              className="flex flex-wrap items-start justify-between gap-3 rounded border border-[#cb922a]/40 bg-[#151a24] p-3 text-xs"
+                            >
+                              <div className="min-w-0 flex-1">
+                                <div className="font-bold text-[#f3e7d0]">{r.title}</div>
+                                <p className="mt-1 text-[#d6cbb6]/85">{r.description}</p>
+                              </div>
+                              <div className="flex shrink-0 items-center gap-2">
+                                <button
+                                  type="button"
+                                  disabled={busy}
+                                  onClick={() => void handleScopeAdditionDecision(r.id, 'accept')}
+                                  className="rounded border border-[#4dba8f]/60 bg-[#1f422c] px-3 py-1 font-mono text-[10px] font-bold text-[#d9f5e6] hover:bg-[#29593b]"
+                                >
+                                  Accept into Scope
+                                </button>
+                                <button
+                                  type="button"
+                                  disabled={busy}
+                                  onClick={() => void handleScopeAdditionDecision(r.id, 'dismiss')}
+                                  className="rounded border border-[#d66a5c]/60 bg-[#5a221c] px-3 py-1 font-mono text-[10px] font-bold text-[#f7dedb] hover:bg-[#7f231c]"
+                                >
+                                  Dismiss
+                                </button>
+                              </div>
+                            </div>
+                          ))}
+                      </div>
+                    </div>
+                  )}
+
                   <div className="wabi-card border border-[#804e30]/60 bg-[#151a24] p-5">
                     <h3 className="mb-3 font-mono text-xs font-bold uppercase tracking-wider text-[#cb922a]">
                       Append-Only Audit Log &amp; Scope Radar ({activeBundle.events.length})

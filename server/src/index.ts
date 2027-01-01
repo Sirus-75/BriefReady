@@ -21,6 +21,7 @@ import {
   createInvitation,
   createProject,
   DatabaseConfigurationError,
+  deleteProjectById,
   ensureUser,
   getInvitationByCode,
   getLatestBriefVersion,
@@ -106,7 +107,7 @@ app.use((req: Request, res: Response, next: NextFunction) => {
       callback(new Error('Origin not allowed by CORS policy.'));
     },
     credentials: true,
-    methods: ['GET', 'POST', 'PATCH', 'OPTIONS'],
+    methods: ['GET', 'POST', 'PATCH', 'DELETE', 'OPTIONS'],
     allowedHeaders: ['Content-Type', 'Authorization'],
   })(req, res, next);
 });
@@ -221,6 +222,17 @@ app.post('/api/projects', requireAuth, async (req: Request, res: Response, next:
       summary: 'Original client request saved unchanged.',
     });
     res.status(201).json({ project });
+  } catch (err) {
+    next(err);
+  }
+});
+
+app.delete('/api/projects/:id', requireAuth, async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const project = await getOwnedProjectOrRespond(String(req.params.id), req.user!.id, res);
+    if (!project) return;
+    await deleteProjectById(project.id);
+    res.json({ ok: true, deleted_id: project.id });
   } catch (err) {
     next(err);
   }
