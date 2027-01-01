@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { AlertTriangle, CheckCircle2, FileText, Loader2, Send, ShieldCheck } from 'lucide-react';
 import { api } from '../lib/api';
 import type { ClientPortalData } from '../lib/types';
+import { InfiniteLoopFooter } from './InfiniteLoopFooter';
 
 interface ClientPortalViewProps {
   reviewCode: string;
@@ -287,6 +288,7 @@ export const ClientPortalView: React.FC<ClientPortalViewProps> = ({ reviewCode }
           </form>
         )}
       </div>
+      <InfiniteLoopFooter tone="dark" />
     </div>
   );
 };

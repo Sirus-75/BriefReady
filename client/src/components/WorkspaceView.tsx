@@ -33,6 +33,7 @@ import type {
   RequirementItem,
   RequirementStatus,
 } from '../lib/types';
+import { InfiniteLoopFooter } from './InfiniteLoopFooter';
 import { SeasonalBackdrop } from './SeasonalBackdrop';
 import { FrogMascot, type FrogMascotState } from './ui/ai-agent-mascot';
 import { GlassRevealInfiniteLoop } from './ui/liquid-glass-logo-reveal';
@@ -1534,6 +1535,7 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
           )}
         </main>
       </div>
+      <InfiniteLoopFooter tone="dark" />
     </div>
   );
 };

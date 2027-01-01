@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
 import { ArrowRight } from 'lucide-react';
 import { BeforeAfterShowcase } from './BeforeAfterShowcase';
+import { InfiniteLoopFooter } from './InfiniteLoopFooter';
 import { BriefPuzzleCube } from './ui/brief-puzzle-cube';
 
 interface LandingPageProps {
@@ -279,6 +280,8 @@ export const LandingPage: React.FC<LandingPageProps> = ({
 
       {/* Scroll-down Parchment-to-Blueprint Transformation */}
       <BeforeAfterShowcase onStart={() => void handleStart()} loading={loading || enteringStudio} />
+
+      <InfiniteLoopFooter tone="light" />
     </div>
   );
 };
