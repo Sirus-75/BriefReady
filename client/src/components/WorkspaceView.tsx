@@ -70,7 +70,7 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
   onLogout,
 }) => {
   const [tab, setTab] = useState<TabKey>('requirements');
-  const [showIntake, setShowIntake] = useState(projects.length === 0);
+  const [showIntake, setShowIntake] = useState(true);
   const [title, setTitle] = useState('');
   const [rawRequest, setRawRequest] = useState('');
   const [contextNotes, setContextNotes] = useState('');
