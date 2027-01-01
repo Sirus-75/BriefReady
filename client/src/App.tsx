@@ -76,14 +76,14 @@ export default function App() {
       if (list.length > 0) {
         await selectProject(list[0].id);
       }
-      await new Promise((r) => window.setTimeout(r, 980));
+      await new Promise((r) => window.setTimeout(r, 1380));
       setUser(u);
     } catch (err) {
       setEnteringStudio(false);
       setAuthError(err instanceof Error ? err.message : 'Unable to start guest session.');
     } finally {
       setAuthLoading(false);
-      window.setTimeout(() => setEnteringStudio(false), 650);
+      window.setTimeout(() => setEnteringStudio(false), 680);
     }
   };
 
@@ -160,22 +160,90 @@ export default function App() {
           error={authError}
         />
 
-        {/* Subtle golden aperture flash as the real 3D cube camera zooms inside */}
+        {/* Cinematic portal wash with liquid-glass Infinite Loop Studio emblem */}
         <AnimatePresence>
           {enteringStudio && (
             <motion.div
               key="portal-iris"
               initial={{ opacity: 0 }}
-              animate={{ opacity: [0, 0, 0.85] }}
+              animate={{ opacity: [0, 0, 0.96] }}
               exit={{ opacity: 0 }}
-              transition={{ duration: 0.95, times: [0, 0.62, 1], ease: 'easeIn' }}
-              className="pointer-events-none fixed inset-0 z-[100]"
+              transition={{ duration: 1.05, times: [0, 0.42, 1], ease: 'easeInOut' }}
+              className="pointer-events-none fixed inset-0 z-[100] flex flex-col items-center justify-center"
               style={{
                 background:
-                  'radial-gradient(circle at 70% 48%, rgba(243,231,208,0.92) 0%, rgba(169,148,120,0.96) 55%, rgba(20,15,11,0.98) 100%)',
+                  'radial-gradient(circle at 68% 48%, rgba(243,231,208,0.88) 0%, rgba(169,148,120,0.92) 48%, rgba(20,15,11,0.98) 100%)',
               }}
               aria-hidden="true"
-            />
+            >
+              <motion.div
+                initial={{ opacity: 0, scale: 0.72, y: 12 }}
+                animate={{ opacity: [0, 0, 1, 1], scale: [0.72, 0.84, 1.02, 1], y: [12, 8, 0, 0] }}
+                exit={{ opacity: 0, scale: 1.08 }}
+                transition={{ duration: 1.15, times: [0, 0.36, 0.82, 1], ease: [0.22, 1, 0.36, 1] }}
+                className="flex flex-col items-center gap-4"
+              >
+                {/* Liquid-glass tile matching GlassRevealInfiniteLoop */}
+                <div
+                  className="relative flex h-28 w-28 sm:h-32 sm:w-32 items-center justify-center overflow-hidden rounded-[30px] border border-white/25"
+                  style={{
+                    background:
+                      'linear-gradient(155deg, rgba(16,20,30,0.92) 0%, rgba(5,7,11,0.96) 58%, rgba(24,20,14,0.92) 100%)',
+                    boxShadow:
+                      'inset 0 1.5px 1px rgba(255,255,255,0.45), inset 0 -10px 22px rgba(203,146,42,0.16), 0 0 0 1px rgba(233,201,130,0.22), 0 22px 54px rgba(0,0,0,0.65), 0 0 42px rgba(233,201,130,0.26)',
+                    backdropFilter: 'blur(14px) saturate(160%)',
+                    WebkitBackdropFilter: 'blur(14px) saturate(160%)',
+                  }}
+                >
+                  {/* Chromatic prism rim highlight */}
+                  <div
+                    className="pointer-events-none absolute inset-0 rounded-[30px]"
+                    style={{
+                      background:
+                        'radial-gradient(circle at 18% 12%, rgba(255,244,214,0.38) 0%, rgba(160,205,255,0.14) 24%, transparent 52%), radial-gradient(circle at 86% 88%, rgba(233,201,130,0.28) 0%, rgba(110,165,255,0.12) 28%, transparent 55%)',
+                    }}
+                  />
+                  {/* Diagonal glass sheen sweep */}
+                  <motion.span
+                    initial={{ x: '-140%' }}
+                    animate={{ x: '160%' }}
+                    transition={{ duration: 1.0, delay: 0.42, ease: 'easeInOut' }}
+                    className="pointer-events-none absolute inset-y-0 w-1/2 -skew-x-12 bg-gradient-to-r from-transparent via-white/25 to-transparent"
+                  />
+                  {/* Exact Infinite Loop ∞ mark in antique gold */}
+                  <svg
+                    xmlns="http://www.w3.org/2000/svg"
+                    viewBox="0 0 240 120"
+                    className="relative z-10 h-14 w-24 sm:h-16 sm:w-28"
+                    style={{ filter: 'drop-shadow(0 0 12px rgba(233,201,130,0.55))' }}
+                  >
+                    <path
+                      fill="none"
+                      stroke="#e9c982"
+                      strokeWidth="22"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      d="M62 28c-20 0-36 14.3-36 32s16 32 36 32c24 0 42-21 58-32 16-11 34-32 58-32 20 0 36 14.3 36 32s-16 32-36 32c-24 0-42-21-58-32-16-11-34-32-58-32z"
+                    />
+                  </svg>
+                </div>
+
+                <div className="text-center">
+                  <div
+                    className="text-xs sm:text-sm font-semibold tracking-[0.28em] text-[#fff3d6]"
+                    style={{
+                      fontFamily: "'Cinzel Decorative', Georgia, serif",
+                      textShadow: '0 2px 12px rgba(0,0,0,0.65)',
+                    }}
+                  >
+                    INFINITE LOOP
+                  </div>
+                  <div className="mt-0.5 font-mono text-[10px] uppercase tracking-[0.34em] text-[#e9c982]/85">
+                    Studio
+                  </div>
+                </div>
+              </motion.div>
+            </motion.div>
           )}
         </AnimatePresence>
       </>
