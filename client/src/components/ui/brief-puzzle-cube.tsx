@@ -34,15 +34,27 @@ const FACE_CONFIGS = [
   { key: '-z', bg: '#235336', border: '#4dba8f', fg: '#e4fff1', labels: ['OK', 'OK', 'QUOTE', 'TAG', '3-TAG', 'FACT', 'CONF', 'TRACE', 'OK'] },
 ] as const;
 
-const CHOREOGRAPHY: Move[] = [
+// 14-move scramble across all axes & layers (including middle slices), paired with its exact reverse so it cleanly solves back.
+const SCRAMBLE_MOVES: Move[] = [
   { axis: 'y', layer: 1, dir: 1 },
   { axis: 'x', layer: 1, dir: -1 },
   { axis: 'z', layer: 1, dir: 1 },
-  { axis: 'y', layer: -1, dir: -1 },
+  { axis: 'y', layer: 0, dir: -1 },
+  { axis: 'x', layer: -1, dir: 1 },
+  { axis: 'z', layer: -1, dir: -1 },
   { axis: 'y', layer: -1, dir: 1 },
-  { axis: 'z', layer: 1, dir: -1 },
-  { axis: 'x', layer: 1, dir: 1 },
+  { axis: 'x', layer: 0, dir: 1 },
+  { axis: 'z', layer: 0, dir: -1 },
   { axis: 'y', layer: 1, dir: -1 },
+  { axis: 'x', layer: 1, dir: 1 },
+  { axis: 'z', layer: 1, dir: -1 },
+  { axis: 'y', layer: -1, dir: -1 },
+  { axis: 'x', layer: -1, dir: -1 },
+];
+
+const CHOREOGRAPHY: Move[] = [
+  ...SCRAMBLE_MOVES,
+  ...[...SCRAMBLE_MOVES].reverse().map((m) => ({ ...m, dir: (m.dir * -1) as 1 | -1 })),
 ];
 
 function makeStickerTexture(bg: string, border: string, fg: string, text: string): THREE.CanvasTexture {
@@ -322,11 +334,11 @@ export const BriefPuzzleCube: React.FC<BriefPuzzleCubeProps> = ({
           }
           pivotGroup.rotation.set(0, 0, 0);
           activeTwist = null;
-          waitTimer = 380;
+          waitTimer = 220;
         }
       } else if (auto && !hovered && !dragging) {
         waitTimer -= dt;
-        if (waitTimer <= 0) startNextTwist(310);
+        if (waitTimer <= 0) startNextTwist(270);
       }
 
       renderer.render(scene, camera);
