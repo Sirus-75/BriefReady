@@ -737,16 +737,16 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
                   void handleCreateAndAnalyze(e);
                 }
               }}
-              className="wabi-card neo-clay border-2 border-[#804e30]/75 bg-[#efe6d5]/76 p-6 text-[#271c14] backdrop-blur-md"
+              className="wabi-card neo-clay border-2 border-[#6e4023]/80 bg-[#efe6d5]/88 p-6 text-[#140f0b] backdrop-blur-md"
             >
               <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
                 <div>
-                  <span className="font-mono text-[10px] font-bold uppercase tracking-widest text-[#804e30]">
+                  <span className="font-mono text-[10px] font-bold uppercase tracking-widest text-[#5c3518]">
                     {!showIntake && project && !brief
                       ? `Saved Draft (v0) · Ready to Analyze`
                       : 'Stage 01 · Intake & Analysis'}
                   </span>
-                  <h2 className="font-display text-2xl font-extrabold">
+                  <h2 className="font-display text-2xl font-extrabold text-[#140f0b]">
                     {!showIntake && project && !brief ? project.title : 'Paste a client request'}
                   </h2>
                 </div>
@@ -759,7 +759,7 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
                       setContextNotes('');
                       setShowIntake(true);
                     }}
-                    className="wabi-pill border border-[#804e30]/60 bg-[#f3e7d0] px-3 py-1 font-mono text-[10px] font-bold text-[#271c14] hover:bg-white"
+                    className="wabi-pill border border-[#6e4023]/70 bg-[#faf5ea] px-3 py-1 font-mono text-[10px] font-bold text-[#140f0b] hover:bg-white"
                   >
                     + Start Blank
                   </button>
@@ -768,7 +768,7 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
 
               <div className="space-y-4">
                 <div>
-                  <label className="mb-1 block text-xs font-bold uppercase tracking-wide text-[#4b3d33]">
+                  <label className="mb-1 block text-xs font-bold uppercase tracking-wide text-[#1f160f]">
                     Project Title
                   </label>
                   <input
@@ -777,11 +777,11 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
                     onChange={(e) => setTitle(e.target.value)}
                     maxLength={160}
                     placeholder="e.g., Photography Portfolio Website"
-                    className="neo-clay-inset wabi-pill w-full border border-[#804e30]/55 bg-[#faf5ea]/82 px-3.5 py-2.5 text-sm text-[#271c14] backdrop-blur-sm focus:border-[#804e30] focus:outline-none"
+                    className="neo-clay-inset wabi-pill w-full border border-[#6e4023]/60 bg-[#faf5ea]/92 px-3.5 py-2.5 text-sm font-medium text-[#140f0b] placeholder-[#5e4e41] backdrop-blur-sm focus:border-[#5c3518] focus:outline-none"
                   />
                 </div>
                 <div>
-                  <label className="mb-1 block text-xs font-bold uppercase tracking-wide text-[#4b3d33]">
+                  <label className="mb-1 block text-xs font-bold uppercase tracking-wide text-[#1f160f]">
                     Original Client Request (Saved Unchanged)
                   </label>
                   <textarea
@@ -790,11 +790,11 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
                     maxLength={15000}
                     rows={6}
                     placeholder="Paste the exact email, WhatsApp chat, or note the client sent..."
-                    className="neo-clay-inset wabi-card w-full border border-[#804e30]/55 bg-[#faf5ea]/82 px-3.5 py-2.5 text-sm leading-relaxed text-[#271c14] backdrop-blur-sm focus:border-[#804e30] focus:outline-none"
+                    className="neo-clay-inset wabi-card w-full border border-[#6e4023]/60 bg-[#faf5ea]/92 px-3.5 py-2.5 text-sm font-medium leading-relaxed text-[#140f0b] placeholder-[#5e4e41] backdrop-blur-sm focus:border-[#5c3518] focus:outline-none"
                   />
                 </div>
                 <div>
-                  <label className="mb-1 block text-xs font-bold uppercase tracking-wide text-[#4b3d33]">
+                  <label className="mb-1 block text-xs font-bold uppercase tracking-wide text-[#1f160f]">
                     Optional Freelancer Context
                   </label>
                   <input
@@ -803,7 +803,7 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
                     onChange={(e) => setContextNotes(e.target.value)}
                     maxLength={5000}
                     placeholder="Optional background (e.g., budget expectations, industry)"
-                    className="neo-clay-inset wabi-pill w-full border border-[#804e30]/55 bg-[#faf5ea]/82 px-3.5 py-2 text-sm text-[#271c14] backdrop-blur-sm focus:border-[#804e30] focus:outline-none"
+                    className="neo-clay-inset wabi-pill w-full border border-[#6e4023]/60 bg-[#faf5ea]/92 px-3.5 py-2 text-sm font-medium text-[#140f0b] placeholder-[#5e4e41] backdrop-blur-sm focus:border-[#5c3518] focus:outline-none"
                   />
                 </div>
                 <div className="flex flex-wrap items-center gap-3">

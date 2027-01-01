@@ -5,16 +5,14 @@ import {
   type StructuredBrief,
 } from './schemas.js';
 
-const PRIMARY_MODEL = process.env.GEMINI_MODEL?.trim() || 'gemini-2.0-flash';
+const PRIMARY_MODEL = process.env.GEMINI_MODEL?.trim() || 'gemini-2.5-flash-lite';
 const FALLBACK_MODELS = Array.from(
   new Set([
     PRIMARY_MODEL,
-    'gemini-2.0-flash',
-    'gemini-2.0-flash-lite',
     'gemini-2.5-flash-lite',
+    'gemini-2.0-flash-lite',
+    'gemini-2.0-flash',
     'gemini-2.5-flash',
-    'gemini-1.5-flash',
-    'gemini-1.5-flash-latest',
   ])
 );
 
@@ -86,7 +84,7 @@ async function callGeminiOnce(model: string, apiKey: string, prompt: string): Pr
   }
 
   const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 28000);
+  const timeout = setTimeout(() => controller.abort(), 12000);
   try {
     const response = await fetch(endpoint, {
       method: 'POST',
