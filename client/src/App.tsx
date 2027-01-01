@@ -18,7 +18,7 @@ export default function App() {
       return false;
     }
   });
-  const [booting, setBooting] = useState(true);
+  const [booting, setBooting] = useState(() => !reviewCode && Boolean(getStoredToken()));
   const [authLoading, setAuthLoading] = useState(false);
   const [enteringStudio, setEnteringStudio] = useState(false);
   const [authError, setAuthError] = useState<string | null>(null);

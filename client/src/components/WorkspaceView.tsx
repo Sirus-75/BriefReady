@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
   AlertTriangle,
@@ -76,6 +76,35 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
   const [showGlassPreview, setShowGlassPreview] = useState(false);
   const [showStamp, setShowStamp] = useState(false);
   const [mascotState, setMascotState] = useState<FrogMascotState>('idle');
+
+  // 15-second cooldown between AI analyses to respect Gemini Free-tier RPM limits
+  const ANALYZE_COOLDOWN_SEC = 15;
+  const [cooldownLeft, setCooldownLeft] = useState(() => {
+    try {
+      const last = Number(sessionStorage.getItem('briefready_last_analyze_at') || '0');
+      const rem = Math.ceil((last + 15000 - Date.now()) / 1000);
+      return rem > 0 ? rem : 0;
+    } catch {
+      return 0;
+    }
+  });
+
+  useEffect(() => {
+    if (cooldownLeft <= 0) return;
+    const id = window.setInterval(() => {
+      setCooldownLeft((prev) => (prev <= 1 ? 0 : prev - 1));
+    }, 1000);
+    return () => window.clearInterval(id);
+  }, [cooldownLeft > 0]);
+
+  const startAnalyzeCooldown = () => {
+    try {
+      sessionStorage.setItem('briefready_last_analyze_at', String(Date.now()));
+    } catch {
+      // ignore storage error
+    }
+    setCooldownLeft(ANALYZE_COOLDOWN_SEC);
+  };
 
   // Share via Resend email state
   const [clientName, setClientName] = useState('');
@@ -247,8 +276,13 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
   };
 
   const handleAnalyzeExistingDraft = async (existingProject: ProjectRecord) => {
+    if (cooldownLeft > 0) {
+      showNotice('err', `Please wait ${cooldownLeft}s before analyzing again (protects API rate limit).`);
+      return;
+    }
     setBusy(true);
     setMascotState('thinking');
+    startAnalyzeCooldown();
     try {
       await api.analyzeProject(existingProject.id);
       await onRefreshProjects();
@@ -273,8 +307,13 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
       showNotice('err', 'Please add a project title and at least 15 characters of the client request.');
       return;
     }
+    if (cooldownLeft > 0) {
+      showNotice('err', `Please wait ${cooldownLeft}s before analyzing again (protects API rate limit).`);
+      return;
+    }
     setBusy(true);
     setMascotState('thinking');
+    startAnalyzeCooldown();
     try {
       const { project: created } = await api.createProject({
         title: title.trim(),
@@ -748,14 +787,29 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
                     className="neo-clay-inset wabi-pill w-full border border-[#804e30]/55 bg-[#faf5ea]/82 px-3.5 py-2 text-sm text-[#271c14] backdrop-blur-sm focus:border-[#804e30] focus:outline-none"
                   />
                 </div>
-                <button
-                  type="submit"
-                  disabled={busy}
-                  className="neo-ink-btn wabi-pill inline-flex items-center gap-2 border border-[#804e30] bg-[#362b24] px-6 py-3 text-sm font-bold text-[#f3e7d0] transition hover:bg-[#271c14] disabled:opacity-60"
-                >
-                  {busy ? <Loader2 className="h-4 w-4 animate-spin text-[#cb922a]" /> : <Sparkles className="h-4 w-4 text-[#cb922a]" />}
-                  {busy ? 'Analyzing Request...' : 'Analyze & Build Evidence-Backed Brief'}
-                </button>
+                <div className="flex flex-wrap items-center gap-3">
+                  <button
+                    type="submit"
+                    disabled={busy || cooldownLeft > 0}
+                    className="neo-ink-btn wabi-pill inline-flex items-center gap-2 border border-[#804e30] bg-[#362b24] px-6 py-3 text-sm font-bold text-[#f3e7d0] transition hover:bg-[#271c14] disabled:cursor-not-allowed disabled:opacity-60"
+                  >
+                    {busy ? (
+                      <Loader2 className="h-4 w-4 animate-spin text-[#cb922a]" />
+                    ) : (
+                      <Sparkles className="h-4 w-4 text-[#cb922a]" />
+                    )}
+                    {busy
+                      ? 'Analyzing Request...'
+                      : cooldownLeft > 0
+                        ? `Wait ${cooldownLeft}s to Analyze Again`
+                        : 'Analyze & Build Evidence-Backed Brief'}
+                  </button>
+                  {cooldownLeft > 0 && !busy && (
+                    <span className="font-mono text-[11px] font-semibold text-[#6b4423]">
+                      15s pacing protects API rate limits
+                    </span>
+                  )}
+                </div>
               </div>
             </form>
           ) : (
