@@ -622,7 +622,14 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
             <span>Return</span>
           </ShinyButton>
           <ShinyButton
-            onClick={() => setShowIntake(true)}
+            onClick={() => {
+              setTitle('');
+              setRawRequest('');
+              setContextNotes('');
+              setEditingReqId(null);
+              setShowAddReq(false);
+              setShowIntake(true);
+            }}
             fillColor="#362b24"
             labelColor="#f3e7d0"
             accentColor="#cb922a"
