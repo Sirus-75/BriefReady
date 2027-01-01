@@ -5,14 +5,14 @@ import {
   type StructuredBrief,
 } from './schemas.js';
 
-const PRIMARY_MODEL = process.env.GEMINI_MODEL?.trim() || 'gemini-2.5-flash-lite';
+const PRIMARY_MODEL = process.env.GEMINI_MODEL?.trim() || 'gemini-2.5-flash';
 const FALLBACK_MODELS = Array.from(
   new Set([
     PRIMARY_MODEL,
+    'gemini-2.5-flash',
+    'gemini-2.0-flash',
     'gemini-2.5-flash-lite',
     'gemini-2.0-flash-lite',
-    'gemini-2.0-flash',
-    'gemini-2.5-flash',
   ])
 );
 
@@ -84,7 +84,7 @@ async function callGeminiOnce(model: string, apiKey: string, prompt: string): Pr
   }
 
   const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 12000);
+  const timeout = setTimeout(() => controller.abort(), 15000);
   try {
     const response = await fetch(endpoint, {
       method: 'POST',
@@ -346,6 +346,15 @@ CRITICAL RELIABILITY & DEPTH RULES:
    - "not_applicable": Does not make sense for the current project type yet.
    - Put domain, hosting, and post-launch maintenance under "category": "constraint" (not as missing core features) with "importance": "optional" unless explicitly blocking.
 10. For "blueprint_pages", include every confirmed page plus clearly labeled "Proposed" pages needed to clarify the sitemap.
+11. STRICT ANTI-ASSUMPTION RULE (Visual Blueprint & Deliverables):
+   - NEVER silently convert a vague goal into a specific implementation. Example: if the client says "I want people to contact me for bookings", do NOT mark "Booking inquiry form" as Confirmed — they might prefer WhatsApp, email, phone, or an online booking calendar. Keep the mechanism "Unclear" or "Suggested" and ask which channel they want.
+   - Maintain a strict separation between:
+     * "Confirmed": Explicitly stated in the client's exact words.
+     * "Unclear": Mentioned by the client, but missing concrete specifics (e.g., which contact method, visual style, or booking flow).
+     * "Missing": Important decision the client has not provided at all.
+     * "Proposed" / "Suggested": BriefReady recommendations NOT confirmed by the client.
+   - In "deliverables", mark an item "Confirmed" ONLY when the client explicitly asked for that exact deliverable. Any assumed feature, form, integration, or page MUST be labeled "To be confirmed" or "Suggested".
+   - In "blueprint_pages", only mark a page "Confirmed" if the client named it; all other pages MUST be "Proposed", and any assumed sections/interactions MUST be listed in "open_decisions".
 
 Return ONLY a valid JSON object matching this exact schema (no extra keys, no markdown):
 {
