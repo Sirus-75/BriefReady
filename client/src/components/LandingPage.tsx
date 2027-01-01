@@ -4,6 +4,7 @@ import { ArrowRight } from 'lucide-react';
 import { BeforeAfterShowcase } from './BeforeAfterShowcase';
 import { InfiniteLoopFooter } from './InfiniteLoopFooter';
 import { BriefPuzzleCube } from './ui/brief-puzzle-cube';
+import { ShinyButton } from './ui/shiny-button';
 
 interface LandingPageProps {
   onGuestLogin: (displayName: string) => Promise<void>;
@@ -221,16 +222,22 @@ export const LandingPage: React.FC<LandingPageProps> = ({
           </p>
 
           <form onSubmit={handleStart} className="mt-7 flex w-full max-w-lg flex-wrap items-center gap-3">
-            <button
+            <ShinyButton
               type="submit"
               disabled={loading || enteringStudio}
-              className={`neo-ink-btn inline-flex items-center justify-center gap-2 rounded-[6px] border border-[#271c14] bg-[#2c221b] px-6 py-3 text-sm font-bold text-[#f3e7d0] transition hover:bg-[#1a120c] hover:shadow-[0_0_24px_rgba(203,146,42,0.5)] disabled:opacity-60 ${
+              fillColor="#1f1712"
+              labelColor="#f3e7d0"
+              accentColor="#38bdf8"
+              accentSoftColor="#34d399"
+              cornerRadius={8}
+              className={`px-6 py-3 text-sm font-bold ${
                 enteringStudio ? 'shadow-[0_0_32px_rgba(203,146,42,0.75)]' : ''
               }`}
+              label={loading || enteringStudio ? 'Entering Studio…' : 'Open Studio'}
             >
-              {loading || enteringStudio ? 'Entering Studio…' : 'Open Studio'}
+              <span>{loading || enteringStudio ? 'Entering Studio…' : 'Open Studio'}</span>
               <ArrowRight className="h-4 w-4" />
-            </button>
+            </ShinyButton>
 
             <input
               type="text"

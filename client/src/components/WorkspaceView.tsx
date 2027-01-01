@@ -641,15 +641,20 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
             <Plus className="h-3.5 w-3.5 text-[#e9c982]" />
             <span>New Brief</span>
           </ShinyButton>
-          <button
-            type="button"
+          <ShinyButton
             onClick={onLogout}
-            className="wabi-pill inline-flex items-center gap-1 bg-[#d6cbb6] px-2.5 py-1.5 text-xs font-semibold text-[#271c14] hover:bg-[#e2d7c2]"
+            fillColor="#d6cbb6"
+            labelColor="#271c14"
+            accentColor="#f472b6"
+            accentSoftColor="#38bdf8"
+            cornerRadius={8}
+            className="px-3 py-1.5 text-xs font-bold"
+            label="Exit"
             title="Sign out"
           >
             <LogOut className="h-3.5 w-3.5" />
             <span className="hidden sm:inline">Exit</span>
-          </button>
+          </ShinyButton>
         </div>
       </header>
 
