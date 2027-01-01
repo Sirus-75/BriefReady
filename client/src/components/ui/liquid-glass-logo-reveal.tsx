@@ -1098,4 +1098,32 @@ export function GlassReveal21st({ tuning, ...props }: GlassReveal21stProps) {
   )
 }
 
-export default GlassRevealProofOfBug
+/* ------------------------------------------------------------------ *
+ * GlassRevealInfiniteLoop (BriefReady / Team Infinite Loop ∞ emblem)
+ * ------------------------------------------------------------------ */
+const MARK_INFINITE_LOOP = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 120"><path fill="none" stroke="currentColor" stroke-width="22" stroke-linecap="round" stroke-linejoin="round" d="M62 28c-20 0-36 14.3-36 32s16 32 36 32c24 0 42-21 58-32 16-11 34-32 58-32 20 0 36 14.3 36 32s-16 32-36 32c-24 0-42-21-58-32-16-11-34-32-58-32z"/></svg>`
+
+export type GlassRevealInfiniteLoopProps = Omit<GlassIconRevealProps, "logo">
+
+export function GlassRevealInfiniteLoop({ tuning, ...props }: GlassRevealInfiniteLoopProps) {
+  return (
+    <GlassIconReveal
+      logo={MARK_INFINITE_LOOP}
+      label="Infinite Loop"
+      look="dark"
+      logoColor="#e9c982"
+      logoScale={0.78}
+      finalScale={0.86}
+      {...props}
+      tuning={{
+        startZoom: 2.1,
+        dispersion: 1.1,
+        colorBleed: 0.7,
+        sheen: 1.2,
+        ...tuning,
+      }}
+    />
+  )
+}
+
+export default GlassRevealInfiniteLoop

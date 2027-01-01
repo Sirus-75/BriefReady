@@ -24,7 +24,7 @@ import { api } from '../lib/api';
 import type { AuthUser, BriefBundle, ProjectRecord, RequirementStatus } from '../lib/types';
 import { SeasonalBackdrop } from './SeasonalBackdrop';
 import { FrogMascot, type FrogMascotState } from './ui/ai-agent-mascot';
-import { GlassReveal21st } from './ui/liquid-glass-logo-reveal';
+import { GlassRevealInfiniteLoop } from './ui/liquid-glass-logo-reveal';
 
 interface WorkspaceViewProps {
   user: AuthUser;
@@ -436,9 +436,9 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
         {showGlassPreview && (
           <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-6 backdrop-blur-sm" onClick={() => setShowGlassPreview(false)}>
             <div className="wabi-card overflow-hidden border-2 border-[#cb922a]/70 bg-[#05070b] shadow-2xl" onClick={(e) => e.stopPropagation()}>
-              <GlassReveal21st look="dark" background="#05070b" className="h-[340px] w-[340px] sm:h-[420px] sm:w-[420px]" />
+              <GlassRevealInfiniteLoop look="dark" background="#05070b" className="h-[340px] w-[340px] sm:h-[420px] sm:w-[420px]" />
               <div className="flex items-center justify-between border-t border-[#804e30]/50 px-4 py-2 font-mono text-xs text-[#d6cbb6]">
-                <span>Liquid Glass Reveal · click mark to replay</span>
+                <span>Infinite Loop ∞ · click mark to replay</span>
                 <button type="button" onClick={() => setShowGlassPreview(false)} className="text-[#cb922a] hover:underline">
                   Close
                 </button>
