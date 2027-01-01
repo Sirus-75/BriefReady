@@ -119,26 +119,55 @@ BriefReady/
 
 ---
 
-## Getting Started
+## Getting Started (For a New Developer)
 
+### Prerequisites
+- **Node.js 18+** and `npm`
+- A free **[Supabase](https://supabase.com)** project
+- A free **[Google AI Studio](https://aistudio.google.com)** Gemini API key
+
+### 1. Clone & install everything
 ```bash
+git clone https://github.com/Sirus-75/BriefReady.git
 cd BriefReady
 npm run install:all
 ```
 
-1. Copy `server/.env.example` to `server/.env` and set:
-   - `SUPABASE_URL`
-   - `SUPABASE_SERVICE_ROLE_KEY`
-   - `GEMINI_API_KEY`
-   - `SESSION_SECRET` *(generate with `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`)*
-   - *(Optional later)* `RESEND_API_KEY`
-2. Run `server/supabase-schema.sql` in your Supabase **SQL Editor** (`create table if not exists` — safe with no overwrites).
-3. Start locally in two terminals:
+### 2. Configure environment variables
+Copy `server/.env.example` to `server/.env` and fill in:
 
+| Variable | Required | Where to get it | Purpose |
+|---|---|---|---|
+| `SUPABASE_URL` | Yes | Supabase → Settings → API | PostgreSQL project URL |
+| `SUPABASE_SERVICE_ROLE_KEY` | Yes | Supabase → Settings → API | Server-side DB access (never expose to client) |
+| `GEMINI_API_KEY` | Yes | Google AI Studio → Get API key | Requirement analysis & question generation |
+| `SESSION_SECRET` | Yes | Run `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"` | Signs HMAC-SHA256 session tokens |
+| `APP_BASE_URL` | Local: optional | `http://localhost:5173` | Base URL fallback for generated review links |
+| `ALLOWED_ORIGINS` | Local: optional | `http://localhost:5173` | Comma-separated CORS allowlist |
+| `RESEND_API_KEY` | Optional (paused) | resend.com | Future automated server-side email sending |
+
+### 3. Initialize the database
+Paste and run `server/supabase-schema.sql` inside your Supabase **SQL Editor**. Every table uses `create table if not exists`, so it is safe to run without overwriting existing tables.
+
+### 4. Start the entire app with one command
 ```bash
-npm run dev         # Starts Express API on http://localhost:4000
-npm run dev:client  # Starts React Vite app on http://localhost:5173
+npm run start:all
 ```
+- **Frontend:** `http://localhost:5173`
+- **Backend API:** `http://localhost:4000` (health check: `http://localhost:4000/api/health`)
+
+*(You can also run them separately with `npm run dev` for the API and `npm run dev:client` for the React app. To type-check and build both: `npm run build`.)*
+
+---
+
+## Roadmap — Next 3 Things We'd Build
+
+1. **Automated Email Delivery & Verification (Re-enable Resend + Token Hashing)**  
+   *Why:* Right now the freelancer sends the pre-filled Gmail draft + PDF manually to avoid DNS setup hurdles. Re-enabling server-side Resend with hashed, expiring magic links (`token_hash`, `expires_at`, `revoked_at`) enables hands-off delivery, open tracking, and automatic link revocation when resending.
+2. **Real Freelancer Accounts & Optimistic Concurrency Control**  
+   *Why:* Guest Login makes demos frictionless, but production agencies need persistent multi-device login (Supabase Auth) and version checks (`If-Match` / `version_number`) on `PATCH /api/projects/:id/brief` so two open tabs can never overwrite each other's requirement edits.
+3. **Scope Change Impact Estimates & Reusable Project Templates**  
+   *Why:* When a client submits a new feature in **Scope Radar**, showing transparent effort/screen/integration impact ranges (not guesswork numbers) and offering starter checklists for portfolio, booking, and e-commerce sites turns BriefReady into a repeatable pre-development workflow for freelancers.
 
 ---
 

@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "npm --prefix server run dev",
     "dev:client": "npm --prefix client run dev",
+    "start:all": "node -e \"const {spawn}=require('child_process');const s=spawn('npm',['--prefix','server','run','dev'],{stdio:'inherit',shell:true});const c=spawn('npm',['--prefix','client','run','dev'],{stdio:'inherit',shell:true});const kill=()=>{s.kill();c.kill();process.exit();};process.on('SIGINT',kill);process.on('SIGTERM',kill);\"",
     "build": "npm --prefix server run build && npm --prefix client run build",
     "install:all": "npm --prefix server install && npm --prefix client install",
     "typecheck": "npm --prefix server run typecheck && npm --prefix client run typecheck"
