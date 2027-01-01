@@ -15,12 +15,13 @@ declare global {
   }
 }
 
-const SESSION_SECRET =
-  process.env.SESSION_SECRET || crypto.createHash('sha256').update('briefready-dev-only-secret').digest('hex');
-
-if (process.env.NODE_ENV === 'production' && !process.env.SESSION_SECRET) {
-  console.warn('[SECURITY] SESSION_SECRET is not set in production environment!');
+const isProd = process.env.NODE_ENV === 'production' || Boolean(process.env.VERCEL);
+if (isProd && !process.env.SESSION_SECRET?.trim()) {
+  throw new Error('[SECURITY] SESSION_SECRET must be set in production.');
 }
+const SESSION_SECRET =
+  process.env.SESSION_SECRET?.trim() ||
+  crypto.createHash('sha256').update('briefready-dev-only-secret').digest('hex');
 
 function base64UrlEncode(input: string): string {
   return Buffer.from(input, 'utf8').toString('base64url');

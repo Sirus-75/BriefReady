@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
   AlertTriangle,
@@ -136,6 +136,10 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
 
   const brief = activeBundle?.brief ?? null;
   const project = activeBundle?.project ?? null;
+  const activeProjectIdRef = useRef<string | null>(project?.id ?? null);
+  useEffect(() => {
+    activeProjectIdRef.current = project?.id ?? null;
+  }, [project?.id]);
 
   const counts = useMemo(() => {
     const reqs = brief?.requirements ?? [];
@@ -175,6 +179,7 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
 
   const handleSaveRequirementEdit = async (reqId: string) => {
     if (!project || !brief || !reqDraft.title.trim()) return;
+    const targetProjectId = project.id;
     setBusy(true);
     try {
       const nextReqs = brief.requirements.map((r) =>
@@ -190,10 +195,12 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
             }
           : r
       );
-      await api.patchBrief(project.id, { requirements: nextReqs });
-      const refreshed = await api.getBrief(project.id);
-      onBundleChange(refreshed);
-      setEditingReqId(null);
+      await api.patchBrief(targetProjectId, { requirements: nextReqs });
+      const refreshed = await api.getBrief(targetProjectId);
+      if (activeProjectIdRef.current === targetProjectId) {
+        onBundleChange(refreshed);
+        setEditingReqId(null);
+      }
       showNotice('ok', 'Requirement updated.');
     } catch (err) {
       showNotice('err', err instanceof Error ? err.message : 'Failed to update requirement.');
@@ -205,6 +212,7 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
   const handleAddRequirement = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!project || !brief || !reqDraft.title.trim()) return;
+    const targetProjectId = project.id;
     setBusy(true);
     try {
       const newReq: RequirementItem = {
@@ -220,11 +228,13 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
         confidence: 1,
         unresolved_question: null,
       };
-      await api.patchBrief(project.id, { requirements: [newReq, ...brief.requirements] });
-      const refreshed = await api.getBrief(project.id);
-      onBundleChange(refreshed);
-      setShowAddReq(false);
-      setReqDraft({ title: '', description: '', category: 'feature', status: 'Confirmed', importance: 'required' });
+      await api.patchBrief(targetProjectId, { requirements: [newReq, ...brief.requirements] });
+      const refreshed = await api.getBrief(targetProjectId);
+      if (activeProjectIdRef.current === targetProjectId) {
+        onBundleChange(refreshed);
+        setShowAddReq(false);
+        setReqDraft({ title: '', description: '', category: 'feature', status: 'Confirmed', importance: 'required' });
+      }
       showNotice('ok', 'Requirement added to brief.');
     } catch (err) {
       showNotice('err', err instanceof Error ? err.message : 'Failed to add requirement.');
@@ -234,13 +244,16 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
   };
 
   const handleDeleteRequirement = async (reqId: string) => {
-    if (!project || !brief) return;
+    if (!project || !brief || busy) return;
+    const targetProjectId = project.id;
     setBusy(true);
     try {
       const nextReqs = brief.requirements.filter((r) => r.id !== reqId);
-      await api.patchBrief(project.id, { requirements: nextReqs });
-      const refreshed = await api.getBrief(project.id);
-      onBundleChange(refreshed);
+      await api.patchBrief(targetProjectId, { requirements: nextReqs });
+      const refreshed = await api.getBrief(targetProjectId);
+      if (activeProjectIdRef.current === targetProjectId) {
+        onBundleChange(refreshed);
+      }
       showNotice('ok', 'Requirement removed.');
     } catch (err) {
       showNotice('err', err instanceof Error ? err.message : 'Failed to delete requirement.');
@@ -250,7 +263,8 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
   };
 
   const handleScopeAdditionDecision = async (reqId: string, action: 'accept' | 'dismiss') => {
-    if (!project || !brief) return;
+    if (!project || !brief || busy) return;
+    const targetProjectId = project.id;
     setBusy(true);
     try {
       const nextReqs =
@@ -261,9 +275,11 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
                 : r
             )
           : brief.requirements.filter((r) => r.id !== reqId);
-      await api.patchBrief(project.id, { requirements: nextReqs });
-      const refreshed = await api.getBrief(project.id);
-      onBundleChange(refreshed);
+      await api.patchBrief(targetProjectId, { requirements: nextReqs });
+      const refreshed = await api.getBrief(targetProjectId);
+      if (activeProjectIdRef.current === targetProjectId) {
+        onBundleChange(refreshed);
+      }
       showNotice(
         'ok',
         action === 'accept' ? 'Scope addition accepted into Confirmed brief.' : 'Scope addition dismissed.'
@@ -670,30 +686,33 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
                 return (
                   <div
                     key={p.id}
-                    onClick={() => {
-                      setShowIntake(false);
-                      setTitle(p.title);
-                      setRawRequest(p.original_request);
-                      setContextNotes(p.context_notes ?? '');
-                      void onSelectProject(p.id);
-                    }}
-                    className={`wabi-card group flex w-full cursor-pointer items-center justify-between gap-2 border p-3 text-left transition ${
+                    className={`wabi-card group flex w-full items-center justify-between gap-2 border p-3 text-left transition ${
                       active
                         ? 'border-[#cb922a] bg-[#362b24] text-[#f3e7d0]'
                         : 'border-[#804e30]/45 bg-[#151a24] text-[#d6cbb6] hover:border-[#804e30]'
                     }`}
                   >
-                    <div className="min-w-0 flex-1">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setShowIntake(false);
+                        setTitle(p.title);
+                        setRawRequest(p.original_request);
+                        setContextNotes(p.context_notes ?? '');
+                        void onSelectProject(p.id);
+                      }}
+                      className="min-w-0 flex-1 text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-[#cb922a] rounded"
+                    >
                       <div className="truncate text-sm font-bold">{p.title}</div>
                       <div className="mt-1 flex items-center justify-between font-mono text-[10px] opacity-80">
                         <span className="uppercase">{p.status.replace('_', ' ')}</span>
                         <span>v{p.current_version}</span>
                       </div>
-                    </div>
+                    </button>
                     <button
                       type="button"
                       onClick={(e) => void handleDeleteProject(p, e)}
-                      className="shrink-0 rounded p-1.5 text-[#a99478] opacity-70 transition hover:bg-[#7f231c] hover:text-white hover:opacity-100"
+                      className="shrink-0 rounded p-1.5 text-[#a99478] opacity-70 transition hover:bg-[#7f231c] hover:text-white hover:opacity-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#cb922a]"
                       title="Delete project"
                       aria-label={`Delete ${p.title}`}
                     >
@@ -918,6 +937,7 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
                       <button
                         type="button"
                         onClick={() => {
+                          setEditingReqId(null);
                           setReqDraft({
                             title: '',
                             description: '',
@@ -1105,7 +1125,9 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
                                   )}
                                   <button
                                     type="button"
+                                    disabled={busy}
                                     onClick={() => {
+                                      setShowAddReq(false);
                                       setReqDraft({
                                         title: r.title,
                                         description: r.description,
@@ -1115,15 +1137,16 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
                                       });
                                       setEditingReqId(r.id);
                                     }}
-                                    className="rounded p-1 text-[#d6cbb6]/75 hover:bg-[#362b24] hover:text-[#cb922a]"
+                                    className="rounded p-1 text-[#d6cbb6]/75 hover:bg-[#362b24] hover:text-[#cb922a] disabled:opacity-40"
                                     title="Edit requirement"
                                   >
                                     <Pencil className="h-3 w-3" />
                                   </button>
                                   <button
                                     type="button"
+                                    disabled={busy}
                                     onClick={() => void handleDeleteRequirement(r.id)}
-                                    className="rounded p-1 text-[#d6cbb6]/75 hover:bg-[#7f231c] hover:text-white"
+                                    className="rounded p-1 text-[#d6cbb6]/75 hover:bg-[#7f231c] hover:text-white disabled:opacity-40"
                                     title="Delete requirement"
                                   >
                                     <Trash2 className="h-3 w-3" />

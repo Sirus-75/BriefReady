@@ -162,12 +162,24 @@ export async function listProjectsByOwner(owner_id: string): Promise<ProjectReco
     .sort((a, b) => b.updated_at.localeCompare(a.updated_at));
 }
 
+const deletingProjects = new Set<string>();
+const projectCacheGen = new Map<string, number>();
+
 export async function getProjectById(projectId: string): Promise<ProjectRecord | null> {
+  if (deletingProjects.has(projectId)) return null;
   const cached = mem.projects.get(projectId);
   if (cached) return cached;
+  const gen = projectCacheGen.get(projectId) ?? 0;
   if (supabase) {
-    const { data } = await supabase.from('projects').select('*').eq('id', projectId).maybeSingle();
+    const { data, error } = await supabase.from('projects').select('*').eq('id', projectId).maybeSingle();
+    if (error) {
+      throw new Error(`Database error reading project: ${error.message}`);
+    }
     if (data) {
+      // Do not repopulate cache if a deletion started or completed while this read was in flight
+      if (deletingProjects.has(projectId) || (projectCacheGen.get(projectId) ?? 0) !== gen) {
+        return null;
+      }
       const rec = { ...(data as ProjectRecord), ai_mode: null };
       mem.projects.set(rec.id, rec);
       return rec;
@@ -178,10 +190,21 @@ export async function getProjectById(projectId: string): Promise<ProjectRecord |
 
 export async function deleteProjectById(projectId: string): Promise<void> {
   const db = requireSupabase();
-  mem.projects.delete(projectId);
-  mem.versions.delete(projectId);
-  mem.events.delete(projectId);
-  await db.from('projects').delete().eq('id', projectId);
+  deletingProjects.add(projectId);
+  projectCacheGen.set(projectId, (projectCacheGen.get(projectId) ?? 0) + 1);
+  try {
+    const { error } = await db.from('projects').delete().eq('id', projectId);
+    if (error) {
+      throw new Error(`Database error deleting project: ${error.message}`);
+    }
+    // Invalidate caches only after confirmed database deletion
+    projectCacheGen.set(projectId, (projectCacheGen.get(projectId) ?? 0) + 1);
+    mem.projects.delete(projectId);
+    mem.versions.delete(projectId);
+    mem.events.delete(projectId);
+  } finally {
+    deletingProjects.delete(projectId);
+  }
 }
 
 export async function updateProject(

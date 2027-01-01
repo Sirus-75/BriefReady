@@ -95,8 +95,8 @@ app.use((req: Request, res: Response, next: NextFunction) => {
   }
 
   const isLocalDev = Boolean(origin && /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin));
-  const isBriefReadyVercel = Boolean(origin && /^https:\/\/brief-?ready[a-z0-9-]*\.vercel\.app$/i.test(origin));
-  const isAllowed = !origin || isSameHost || isLocalDev || isBriefReadyVercel || dynamicOrigins.includes(origin);
+  const isBriefReadyProd = Boolean(origin && origin === 'https://brief-ready-loop.vercel.app');
+  const isAllowed = !origin || isSameHost || isLocalDev || isBriefReadyProd || dynamicOrigins.includes(origin);
 
   cors({
     origin: (_reqOrigin, callback) => {
