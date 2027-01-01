@@ -2,7 +2,7 @@
 
 ### Don't build on assumptions. Build on a brief everyone understands.
 
-BriefReady is an AI-powered project requirement intelligence and client collaboration platform built for the **BuildX – Build Meet and Hack** final round by team **Infinite Loop ∞**.
+BriefReady is a production-grade AI project requirement intelligence and client collaboration platform built for the **BuildX – Build Meet and Hack** final round by team **Infinite Loop ∞**.
 
 It transforms vague, unstructured client requests into **evidence-backed, editable, versioned project specifications**, then lets clients clarify gaps through a live review portal sent right from the freelancer's own email (**Gmail / default email app + auto-downloaded PDF**) — or lets the freelancer record answers directly in person.
 
@@ -12,15 +12,18 @@ It transforms vague, unstructured client requests into **evidence-backed, editab
 
 - **Ornate Wax-Sealed Envelope Intro & Parallax Transition** — Translucent parchment invitation over a misty castle silhouette, opening via a 4-layer real-photo parallax roll (castle + stone bridge) into the warm plaster landing page.
 - **Hardware-Accelerated 3D Brief Puzzle Cube (`three.js`)** — GPU-rendered 3×3×3 Rubik's cube with snappy slice twists, drag-to-orbit, hover-pause, and preset controls synced to the landing page mode pills.
-- **3-Tag Evidence-Backed Engine (`Gemini 2.5 Flash`)** — Performs a deep 10–18 item requirement audit separating `Confirmed` (with verbatim `source_quote`), `Unclear`, and `Missing` items across pages, audience, auth/roles, design, content, integrations, SEO/security, hosting, timeline, and acceptance criteria.
-- **Impact-Ranked Client Questions & Contradiction Detection** — Generates 8–14 concrete, decision-oriented questions and flags conflicting statements side by side (e.g., *"no accounts"* vs. *"personal dashboard"*).
-- **Visual Website Blueprint & Deliverables Checklist** — Converts verified scope into page-by-page specs (`Confirmed` vs `Proposed`) and an editable checklist.
+- **Scroll-Triggered Parchment-to-Blueprint Reveal** — Before/After showcase demonstrating a vague client message transforming sequentially into `FACT` (green), `UNCLEAR` (amber), and `MISSING` (red) blueprint items.
+- **Studio Portal Transition & Liquid-Glass Emblem** — Clicking **Open Studio** zooms the 3D cube camera into a portal wash featuring the liquid-glass **Infinite Loop Studio** emblem before lifting a mist curtain onto the live workspace.
+- **3-Tag Evidence-Backed Engine + Importance Tiering (`Gemini API`)** — Deep requirement audit separating `Confirmed` (with verbatim `source_quote`), `Unclear`, and `Missing` items, prioritized as **`required`**, **`optional`**, or **`not_applicable`** with strict `project_type` consistency.
+- **Full Inline Editing & Project Management** — Inline requirement **Edit**, **+ Add Requirement**, and **Delete**, plus sidebar **Delete Project** (`DELETE /api/projects/:id` with ownership check) and editable deliverables checklist.
+- **Impact-Ranked Client Questions & Contradiction Detection** — Generates concrete, decision-oriented questions and flags conflicting statements side by side for client resolution.
+- **Visual Website Blueprint & `BRIEF UNDERSTOOD` Stamp** — Converts verified scope into page-by-page specs (`Confirmed` vs `Proposed`) with an animated completion stamp after analysis.
 - **Dual Client Clarification Flow** —
-  1. **Open in Gmail / Default Email App + Auto-Downloaded PDF** — Generates the client portal link (`/?review=<code>`), downloads the agency-grade PDF summary, and opens a pre-filled draft from the freelancer's own account. *(Resend server-side sending is paused for now and kept modular in `server/src/email.ts` for easy re-enabling later.)*
+  1. **Open in Gmail / Default Email App + Auto-Downloaded PDF** — Generates the live-origin client portal link (`/?review=<code>`), downloads the agency-grade **PDFKit** summary, and opens a pre-filled draft from the freelancer's own account. *(Resend server-side sending is paused for now and kept modular in `server/src/email.ts` for optional future re-enabling.)*
   2. **In-Person / Manual Entry** — Record answers from calls, meetings, or chats directly into the brief.
 - **Live Mail Draft & Tick-Box Response Sheet** — Mirrors the exact email questions and requirement checklist with real-time tick boxes (`Client Portal` / `Manual`), status badges, and one-click refresh.
-- **Scope Radar & Append-Only Audit Log** — Tracks every edit, client submission, and baseline approval in `change_events`.
-- **Atmospheric Wabi-Sabi Workspace** — Frosted semi-transparent boards floating over the dynamic **Seasonal Tree + Falling Leaves** backdrop with the interactive 3D **Frogurt** mascot and **Liquid Glass Logo Reveal**.
+- **Scope Radar & Append-Only Audit Log** — Includes a **Pending Scope Additions (Needs Sign-Off)** panel with 1-click **Accept into Scope** / **Dismiss** buttons and tracks every edit, client submission, and baseline approval in `change_events`.
+- **Automatic Seasonal Studio Environment** — Frosted semi-transparent boards floating over a real-time **Day/Night + Seasonal Tree** backdrop (`Spring`/`Summer`/`Autumn`/`Winter`), the interactive 3D **Frogurt** mascot, and the transparent **Infinite Loop ∞** footer logo across all pages.
 
 ---
 
@@ -29,22 +32,34 @@ It transforms vague, unstructured client requests into **evidence-backed, editab
 - **Frontend:** React 18 + Vite + TypeScript + Tailwind CSS v3 + Framer Motion + Three.js + Lucide Icons
 - **Backend:** Node.js + Express + TypeScript (`vercel.json` monorepo routing)
 - **Validation:** **Zod `.strict()`** (TypeScript equivalent of strict Pydantic validation — rejects unknown fields, enforces types & length caps)
-- **AI Integration:** **Gemini API** (backend env only, prompt-injection delimiters, strict JSON output validation, `503` if unconfigured)
-- **Database & Security:** **Supabase / PostgreSQL** with full **Row-Level Security (RLS)** policies (`server/supabase-schema.sql`, `503` if unconfigured)
-- **PDF Generation:** **PDFKit** (server-side multi-section specification PDF with cover banner, KPI summary cards, 3-tag cards, conflicts, questionnaire, blueprint, checklist, and page numbers)
+- **AI Integration:** **Gemini API** (backend env only, prompt-injection delimiters, `thinkingBudget: 0`, auto model fallback/discovery across `gemini-2.0-flash` / `2.0-flash-lite` / `2.5-flash-lite` / `2.5-flash` / `1.5-flash`, strict normalization, `503` if unconfigured)
+- **Database & Security:** **Supabase / PostgreSQL** with full **Row-Level Security (RLS)** policies (`server/supabase-schema.sql`, strict `503` if unconfigured — no fake in-memory fallback)
+- **PDF Generation:** **PDFKit** (server-side multi-section specification PDF with cover banner, KPI summary cards, verbatim request box, 3-tag cards with priority badges, conflicts, questionnaire, blueprint, checklist, and page numbers)
 - **Deployment:** GitHub & Vercel
 
 ---
 
 ## Security Architecture
 
-- **Lightweight Auth + Ownership (IDOR Protection):** Guest login issues an HMAC-SHA256 signed session token (`timingSafeEqual` verified). Every `/api/projects/:id/*` route enforces `owner_id === req.user.id`.
+- **Lightweight Auth + Ownership (IDOR Protection):** Guest login issues an HMAC-SHA256 signed session token (`timingSafeEqual` verified). Every `/api/projects/:id/*` route (including `DELETE /api/projects/:id`) enforces `owner_id === req.user.id`.
 - **Database RLS Policies:** `server/supabase-schema.sql` enables RLS on all 8 tables with `auth.uid()` ownership isolation and an append-only `change_events` audit trail.
 - **Security Headers:** Helmet middleware + `vercel.json` headers (`Content-Security-Policy`, `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Strict-Transport-Security`, `Referrer-Policy`, `Permissions-Policy`).
 - **Strict Input Validation & Size Caps:** Zod `.strict()` on every endpoint, `250kb` JSON body cap, and field-level length limits.
 - **Rate Limiting & Replay Protection:** `express-rate-limit` on API, AI, and public client portal endpoints, plus single-submit + `idempotency_key` enforcement on `/api/review/:code/submit`.
 - **Sanitized Errors & Secret Hygiene:** Missing DB/API states return safe `503` messages without leaking internal env names or paths. Real secrets stay in backend env vars (`server/.env` is strictly git-ignored).
 - **Same-Origin Safe CORS:** Allows same-origin Vercel rewrites, `localhost`, and configured `ALLOWED_ORIGINS` while blocking untrusted third-party origins.
+
+---
+
+## Changes from Original Proposal
+
+- **Stack Consolidation:** Switched planned Python/FastAPI + Render backend to **Node.js + Express + TypeScript** inside a single Vercel monorepo, replacing Pydantic with **Zod `.strict()`** for shared type safety.
+- **AI Provider:** Switched from OpenAI API to **Google Gemini API** with fast `thinkingBudget: 0` config and automatic model fallback/discovery.
+- **Client Email Delivery:** Replaced mandatory automated Resend magic-link emails with a freelancer-controlled **Gmail / default email draft + auto-downloaded PDF** flow plus **In-Person / Manual Entry**. *(Resend kept modular in `server/src/email.ts`.)*
+- **Auth & Access:** Used lightweight HMAC-SHA256 **Guest Login** + strict `owner_id` checks to keep judging frictionless while maintaining IDOR protection.
+- **Smarter Classification:** Extended the 3-tag system with **importance tiering** (`required` / `optional` / `not_applicable`) and strict `project_type` alignment so optional features aren't treated as missing blockers.
+- **PDF Promoted to Core:** Upgraded PDF export from optional P2 polish to a formatted **PDFKit** handoff document.
+- **Added Workflow Features:** Added inline requirement **Add/Edit/Delete**, **Delete Project**, **Scope Radar `Accept into Scope` / `Dismiss`**, **Live Mail Draft & Tick-Box Response Sheet**, **Parchment-to-Blueprint showcase**, and the **liquid-glass Infinite Loop ∞** portal and footer branding.
 
 ---
 
@@ -62,18 +77,20 @@ BriefReady/
 │   │   │   ├── ui/
 │   │   │   │   ├── ai-agent-mascot.tsx          # 3D Three.js Frogurt companion mascot
 │   │   │   │   ├── brief-puzzle-cube.tsx        # Hardware-accelerated 3D Rubik's cube
-│   │   │   │   ├── liquid-glass-logo-reveal.tsx # WebGL2 liquid glass logo reveal overlay
+│   │   │   │   ├── liquid-glass-logo-reveal.tsx # WebGL2 liquid-glass Infinite Loop ∞ reveal
 │   │   │   │   └── parallax-scrolling.tsx       # 4-layer castle & bridge parallax transition
+│   │   │   ├── BeforeAfterShowcase.tsx  # Scroll-triggered Parchment-to-Blueprint reveal
 │   │   │   ├── ClientPortalView.tsx     # Public client review portal (?review=CODE)
 │   │   │   ├── EnvelopeIntro.tsx        # Wax-sealed translucent parchment letter intro
+│   │   │   ├── InfiniteLoopFooter.tsx   # Transparent Infinite Loop ∞ footer logo
 │   │   │   ├── LandingPage.tsx          # Warm plaster hero, particles, mode pills & cube
-│   │   │   ├── SeasonalBackdrop.tsx     # Time-of-day seasonal tree & falling leaves
-│   │   │   └── WorkspaceView.tsx        # 5-tab frosted workspace, PDF, Gmail/mailto & sheet
+│   │   │   ├── SeasonalBackdrop.tsx     # Automatic real-time seasonal tree backdrop
+│   │   │   └── WorkspaceView.tsx        # 5-tab Studio, inline CRUD, Scope Radar, PDF & mail
 │   │   ├── lib/
 │   │   │   ├── api.ts                   # Typed API client with session token header
 │   │   │   ├── types.ts                 # Shared TypeScript interfaces
 │   │   │   └── utils.ts                 # Tailwind class merge helper
-│   │   ├── App.tsx                      # Routes Intro -> Landing -> Workspace / Client Portal
+│   │   ├── App.tsx                      # Crest loader -> Intro -> Landing -> Portal -> Studio
 │   │   ├── index.css                    # Wabi-Sabi design tokens & typography
 │   │   └── main.tsx                     # React entry point
 │   ├── index.html
@@ -86,7 +103,7 @@ BriefReady/
 │   ├── src/
 │   │   ├── auth.ts                      # HMAC-SHA256 guest login tokens & auth middleware
 │   │   ├── email.ts                     # PDFKit brief generator (+ paused Resend helper)
-│   │   ├── gemini.ts                    # Deep Gemini AI audit + prompt-injection guardrails
+│   │   ├── gemini.ts                    # Deep Gemini AI audit, fallback & importance tiering
 │   │   ├── index.ts                     # Express routes, Helmet, CORS, rate limiters
 │   │   ├── schemas.ts                   # Strict Zod (.strict()) schemas
 │   │   └── store.ts                     # Supabase PostgreSQL repository (strict, no fake DB)
