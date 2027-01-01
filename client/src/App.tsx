@@ -50,17 +50,23 @@ export default function App() {
     }
     api
       .me()
-      .then(async ({ user: u }) => {
+      .then(({ user: u }) => {
         setUser(u);
-        const list = await loadProjects();
-        if (list.length > 0) {
-          await selectProject(list[0].id);
-        }
+        setBooting(false);
+        // Load projects and latest brief in the background so the Studio renders immediately
+        void loadProjects()
+          .then((list) => {
+            if (list.length > 0) return selectProject(list[0].id);
+            return undefined;
+          })
+          .catch(() => {
+            // non-fatal background load
+          });
       })
       .catch(() => {
         setStoredToken(null);
-      })
-      .finally(() => setBooting(false));
+        setBooting(false);
+      });
   }, [reviewCode, loadProjects, selectProject]);
 
   if (reviewCode) {
