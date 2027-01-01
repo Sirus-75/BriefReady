@@ -188,7 +188,7 @@ export default function App() {
               animate={{ opacity: [0, 0, 0.96] }}
               exit={{ opacity: 0 }}
               transition={{ duration: 1.05, times: [0, 0.42, 1], ease: 'easeInOut' }}
-              className="pointer-events-none fixed inset-0 z-[100] flex flex-col items-center justify-center"
+              className="pointer-events-none fixed inset-0 z-[100] flex flex-col items-center justify-center will-change-[opacity]"
               style={{
                 background:
                   'radial-gradient(circle at 68% 48%, rgba(243,231,208,0.88) 0%, rgba(169,148,120,0.92) 48%, rgba(20,15,11,0.98) 100%)',
@@ -207,11 +207,9 @@ export default function App() {
                   className="relative flex h-28 w-28 sm:h-32 sm:w-32 items-center justify-center overflow-hidden rounded-[30px] border border-white/25"
                   style={{
                     background:
-                      'linear-gradient(155deg, rgba(16,20,30,0.92) 0%, rgba(5,7,11,0.96) 58%, rgba(24,20,14,0.92) 100%)',
+                      'linear-gradient(155deg, rgba(16,20,30,0.94) 0%, rgba(5,7,11,0.98) 58%, rgba(24,20,14,0.94) 100%)',
                     boxShadow:
                       'inset 0 1.5px 1px rgba(255,255,255,0.45), inset 0 -10px 22px rgba(203,146,42,0.16), 0 0 0 1px rgba(233,201,130,0.22), 0 22px 54px rgba(0,0,0,0.65), 0 0 42px rgba(233,201,130,0.26)',
-                    backdropFilter: 'blur(14px) saturate(160%)',
-                    WebkitBackdropFilter: 'blur(14px) saturate(160%)',
                   }}
                 >
                   {/* Chromatic prism rim highlight */}
@@ -288,7 +286,7 @@ export default function App() {
               animate={{ opacity: 0.96, y: '0%' }}
               exit={{ opacity: 0 }}
               transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
-              className="pointer-events-none fixed inset-0 z-[100] flex items-center justify-center"
+              className="pointer-events-none fixed inset-0 z-[100] flex items-center justify-center will-change-transform"
               style={{
                 background: 'linear-gradient(180deg, rgba(20,15,11,0.96) 0%, #a99478 65%, #e8dfd0 100%)',
               }}
